@@ -80,3 +80,20 @@ citation check) is what makes the answers grounded; the model can be exchanged.
 
 Note: `gemini-2.5-flash` and `gemini-2.5-flash-lite` are no longer available to new API keys (HTTP 404), so the
 default is `gemini-3.5-flash-lite`; it can be changed with `GEMINI_CHAT_MODEL`.
+
+## Live public demo
+
+Recorded on 6 December 2026 against **<https://from-sql-to-rag.onrender.com>** (Render free web service, Supabase
+PostgreSQL 17.12 + pgvector 0.8.2, Gemini), with a 5-second pause between questions to respect the free API quota
+(`EVAL_DELAY=5 API_URL=https://from-sql-to-rag.onrender.com python -m scripts.evaluate_rag`).
+
+| Metric | Result |
+|---|---|
+| Answerable questions answered with the correct fact | **12/12** |
+| … and citing the correct document | **12/12** |
+| Unanswerable questions correctly refused | **4/4** |
+| Latency per question (median / max) | 1.1 s / 1.8 s |
+
+During a first, unpaced run the Gemini free tier answered `429 Too Many Requests`. The application now falls back to
+the next model in `GEMINI_CHAT_MODELS` (each model has its own free quota) and returns a clear message if all are
+busy, instead of failing.

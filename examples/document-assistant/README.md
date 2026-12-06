@@ -1,5 +1,7 @@
 # Document Assistant — demo application
 
+**Live demo:** <https://from-sql-to-rag.onrender.com> · API documentation: <https://from-sql-to-rag.onrender.com/docs>
+
 The application built in the presentation *From SQL to RAG*. This folder grows part by part:
 
 | Part | Content | Status |
@@ -8,7 +10,7 @@ The application built in the presentation *From SQL to RAG*. This folder grows p
 | 2 | Chunking, embeddings, keyword / vector / hybrid search with pgvector | ✅ done |
 | 3 | RAG: `/api/ask` with citations and refusals, question history, evaluation | ✅ done |
 | 4 | Web interface (same Paper design as the slides) | ✅ done |
-| 5 | Free public deployment (Render + Supabase + Gemini), rate limits, auto-init | ✅ prepared — see [`doc/deployment.md`](../../doc/deployment.md) |
+| 5 | Free public deployment (Render + Supabase + Gemini), rate limits, auto-init | ✅ live at <https://from-sql-to-rag.onrender.com> — see [`doc/deployment.md`](../../doc/deployment.md) |
 
 ## Run it (about 2 minutes)
 

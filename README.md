@@ -24,7 +24,7 @@ README and repository. Individual contributions are also visible in the Git hist
 | Material | Link |
 |---|---|
 | GitHub repository | <https://github.com/naz79730/from-sql-to-rag> |
-| Live demo | `https://<service>.onrender.com` (free tier: first load after a pause takes ~1 min) |
+| **Live demo** | **<https://from-sql-to-rag.onrender.com>** — free tier: the first load after 15 min without visitors takes about a minute |
 | YouTube recording (unlisted) | `https://www.youtube.com/watch?v=<VIDEO_ID>` |
 | PowerPoint presentation (.pptx, with full speaker notes) | [presentation.pptx](presentation.pptx) |
 | PDF copy (optional) | [presentation.pdf](presentation.pdf) |
@@ -139,7 +139,7 @@ Test commands, actual results, screenshots and evaluation numbers are documented
 - [x] Demo application part 4: web interface
 - [x] Screenshots of every view in `doc/screenshots/`
 - [x] Free public deployment prepared (Dockerfile, `render.yaml`, guide in [`doc/deployment.md`](doc/deployment.md))
-- [ ] Public demo live and linked above
+- [x] Public demo live: <https://from-sql-to-rag.onrender.com> (Render + Supabase + Gemini, all free tiers)
 - [ ] Architecture diagrams in `doc/diagrams/`
 - [ ] Full recording (≥ 120 min) uploaded to YouTube (unlisted) and linked above
 - [ ] Each student publishes their own copy of this repository and submits the three links in Platon
