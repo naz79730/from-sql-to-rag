@@ -391,3 +391,16 @@ HTTP/1.1 200 OK
 Open <http://localhost:8000/docs>. FastAPI generates interactive documentation from the code: every endpoint,
 its parameters, the request and response models and the possible status codes can be tried with
 **Try it out**.
+
+
+## Browser test on the live demo (Salih, 2026-12-06)
+
+I tested every screen of the live demo in my browser.
+
+- The first time I opened the site it took around a minute to load. This is normal for the free hosting. After that everything was quick, answers came back in about one second.
+- I asked three questions that the handbook can answer (hotel limit in Warsaw, which day I must be in the office, paid days for volunteering). All three answers were correct and had a source number. When I clicked the number, I saw the exact passage.
+- I also asked two questions that are not in the documents ("what is the ceo of nvdia", "what is the company stock price"). The assistant said "I don't know based on the documents." both times and did not make anything up. This is the behaviour we explain in chapter 1.
+- In Documents I added a test document, changed it and deleted it. All worked. When I left the title empty, I got an error message, so validation works.
+- In Search lab I compared the three search methods with my own question. Vector and hybrid search found the right document.
+- History showed all the questions I asked.
+- One interesting thing: for the hotel question the answer said "Since Warsaw is a capital city". This is true, but the document never mentions Warsaw. So the model did a small reasoning step by itself. Good to keep in mind when we say "answers only from the documents".
