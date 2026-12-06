@@ -45,7 +45,7 @@ After this tutorial, the viewer can:
 
 | Time | Chapter | Presenter |
 |---|---|---|
-| 00:00 | 0 · Introduction — what we build, objectives, roadmap, tech stack | Sudenaz & Salih |
+| 00:00 | 0 · Introduction — what we build, learning objectives, audience and prerequisites, roadmap, the running example, tech stack, how to follow along | Sudenaz & Salih |
 | _tbd_ | 1 · Why RAG? — how LLMs work, their three limits, prompt vs fine-tuning vs RAG | Salih |
 | _tbd_ | 2 · Relational databases & SQL — keys, constraints, joins, aggregation, transactions, indexes, full-text search | Sudenaz |
 | _tbd_ | 3 · Embeddings & vector search — cosine similarity, chunking, pgvector, HNSW, hybrid search | Salih |
@@ -53,7 +53,7 @@ After this tutorial, the viewer can:
 | _tbd_ | 5 · Code walkthrough — app factory, connection pool, validation, CRUD endpoints, safe dynamic SQL, error handlers, chunking, embeddings, retrieval, the RAG step, model fallback, web client, tests | Sudenaz & Salih |
 | _tbd_ | 6 · Live demo — 14 reproducible steps on the public URL: citations, paraphrases, refusal, adding a document, search lab, history, Swagger | Salih |
 | _tbd_ | 7 · Deployment, testing & troubleshooting — four levels of tests, retrieval and RAG evaluation, free deployment (render.yaml, Dockerfile), real problems and fixes, debugging retrieval vs generation | Sudenaz |
-| _tbd_ | 8 · Limits, summary & references | Sudenaz & Salih |
+| _tbd_ | 8 · Limits, summary & references — honest limits, when to use RAG, next steps, the whole journey, learning objectives revisited, transparency, references | Sudenaz & Salih |
 
 The time per chapter follows the lecturer's suggested split for the 120-minute track: introduction 10, theory 30+, architecture 20, code and demo 35, deployment and testing 15, summary 10 minutes.
 
@@ -61,27 +61,27 @@ _Timestamps are generated automatically when the video is rendered and will be c
 
 ## Application overview
 
-**Document Assistant** lets a user upload documents (PDF, Markdown, text), ask questions in natural language,
-and receive answers that are grounded in retrieved passages, with numbered citations to the exact document and
-section. When the documents do not contain the answer, the assistant says so instead of guessing.
+**Document Assistant** lets a user add documents (Markdown or plain text), ask questions in natural language,
+and receive answers that are grounded in retrieved passages, with numbered citations to the exact passage. When
+the documents do not contain the answer, the assistant says so instead of guessing.
 
 ```mermaid
 flowchart LR
     UI[Web client<br/>HTML · CSS · JS] -->|REST / JSON| API[FastAPI backend]
-    API --> ING[Ingestion<br/>extract · chunk · embed]
-    API --> RET[Retrieval<br/>SQL + pgvector top-k]
-    RET --> GEN[Generation<br/>prompt + citations]
-    ING --> DB[(PostgreSQL 16<br/>+ pgvector)]
+    API --> ING[Indexing<br/>chunk · embed]
+    API --> RET[Retrieval<br/>keyword · vector · hybrid SQL]
+    RET --> GEN[Answer<br/>prompt · citations · refusal]
+    ING --> DB[(PostgreSQL<br/>+ pgvector)]
     RET --> DB
-    ING --> OL[Ollama<br/>nomic-embed-text]
-    GEN --> OL2[Ollama<br/>llama3.2 3B]
     GEN --> DB
+    ING --> M[Model provider<br/>Ollama locally · Gemini online]
+    GEN --> M
 ```
 
 ![Document Assistant — answer with citations](doc/screenshots/02-ask-answer-with-citations.png)
 
-Design decisions, limitations and the full architecture are documented in chapter 6 of the presentation and in
-[`doc/`](doc/).
+Requirements, design decisions and trade-offs are explained in chapter 4 of the presentation; the diagrams are in
+[`doc/diagrams/`](doc/diagrams/), limitations in chapter 8.
 
 ## Prerequisites and setup
 
@@ -133,25 +133,31 @@ returns to its seed state.
 ## References
 
 1. Lewis, P. et al. (2020). *Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks.* NeurIPS 2020. https://arxiv.org/abs/2005.11401
-2. Ji, Z. et al. (2023). *Survey of Hallucination in Natural Language Generation.* ACM Computing Surveys 55(12). https://doi.org/10.1145/3571730
-3. PostgreSQL Global Development Group. *PostgreSQL 16 Documentation.* https://www.postgresql.org/docs/16/
-4. pgvector — Open-source vector similarity search for Postgres. https://github.com/pgvector/pgvector
-5. Ollama — Run large language models locally. https://ollama.com
-6. FastAPI documentation. https://fastapi.tiangolo.com
-7. Kokoro-82M text-to-speech model. https://huggingface.co/hexgrad/Kokoro-82M
+2. Gao, Y. et al. (2023). *Retrieval-Augmented Generation for Large Language Models: A Survey.* https://arxiv.org/abs/2312.10997
+3. Ji, Z. et al. (2023). *Survey of Hallucination in Natural Language Generation.* ACM Computing Surveys 55(12). https://doi.org/10.1145/3571730
+4. Malkov, Y. A. & Yashunin, D. A. (2020). *Efficient and Robust Approximate Nearest Neighbor Search Using Hierarchical Navigable Small World Graphs.* IEEE TPAMI 42(4). https://arxiv.org/abs/1603.09320
+5. Cormack, G. V., Clarke, C. L. A. & Büttcher, S. (2009). *Reciprocal Rank Fusion Outperforms Condorcet and Individual Rank Learning Methods.* SIGIR 2009. https://doi.org/10.1145/1571941.1572114
+6. Nussbaum, Z. et al. (2024). *Nomic Embed: Training a Reproducible Long Context Text Embedder.* https://arxiv.org/abs/2402.01613
+7. Manning, C. D., Raghavan, P. & Schütze, H. (2008). *Introduction to Information Retrieval.* Cambridge University Press. https://nlp.stanford.edu/IR-book/
+8. PostgreSQL Global Development Group. *PostgreSQL 16 Documentation.* https://www.postgresql.org/docs/16/
+9. pgvector — Open-source vector similarity search for Postgres. https://github.com/pgvector/pgvector
+10. FastAPI documentation. https://fastapi.tiangolo.com · psycopg 3 documentation. https://www.psycopg.org/psycopg3/docs/
+11. Ollama — Run large language models locally. https://ollama.com · Gemini API documentation. https://ai.google.dev/gemini-api/docs
+12. Render documentation. https://render.com/docs · Supabase documentation. https://supabase.com/docs
+13. Kokoro-82M text-to-speech model. https://huggingface.co/hexgrad/Kokoro-82M
 
 ## Submission checklist
 
 - [x] Topic, authors, student IDs and individual contributions
-- [x] Editable PowerPoint with complete speaker notes (chapters 0–7 done)
-- [ ] Chapter 8 written
+- [x] Editable PowerPoint with complete speaker notes (all chapters, 0–8)
+- [x] All chapters (0–8) written
 - [x] Demo application part 1: database, CRUD API, automated and manual tests
 - [x] Demo application parts 2–3: vector search, RAG with citations and refusals, evaluation
 - [x] Demo application part 4: web interface
 - [x] Screenshots of every view in `doc/screenshots/`
 - [x] Free public deployment prepared (Dockerfile, `render.yaml`, guide in [`doc/deployment.md`](doc/deployment.md))
 - [x] Public demo live: <https://from-sql-to-rag.onrender.com> (Render + Supabase + Gemini, all free tiers)
-- [ ] Architecture diagrams in `doc/diagrams/`
+- [x] Architecture diagrams in [`doc/diagrams/`](doc/diagrams/) (8 PNG + Mermaid schema and sequence)
 - [ ] Full recording (≥ 120 min) uploaded to YouTube (unlisted) and linked above
 - [x] Salih's fork: <https://github.com/vistula-team-project-79732/from-sql-to-rag> (sync again after the final commit)
 - [ ] Each student submits the three links in Platon
