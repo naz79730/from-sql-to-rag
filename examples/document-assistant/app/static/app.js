@@ -260,7 +260,7 @@ async function loadDocuments() {
       <td class="title-cell"><b>${esc(d.title)}</b><small>${esc(d.source || "")}</small></td>
       <td>${esc(d.collection_name)}</td>
       <td class="num">${fmtNum(d.chars)}</td>
-      <td>${d.chunk_count ? `<span class="badge green-soft">${d.chunk_count} chunks</span>` : '<span class="badge amber-soft">not indexed</span>'}</td>
+      <td>${d.chunk_count ? `<span class="badge green-soft">${d.chunk_count} chunk${d.chunk_count === 1 ? "" : "s"}</span>` : '<span class="badge amber-soft">not indexed</span>'}</td>
       <td class="muted small">${ago(d.updated_at)}</td>
       <td><div class="row-actions">
         ${d.chunk_count ? "" : '<button class="btn sm" data-act="index">Index</button>'}
@@ -328,6 +328,14 @@ function clearErrors() {
   $$(".invalid", form).forEach((e) => e.classList.remove("invalid"));
   $("#doc-form-error").textContent = "";
 }
+// typing in a field clears its old error message
+form.addEventListener("input", (ev) => {
+  const field = ev.target.name;
+  if (!field) return;
+  ev.target.classList.remove("invalid");
+  const slot = $(`.field-error[data-for="${field}"]`, form);
+  if (slot) slot.textContent = "";
+});
 async function openEditor(id = null) {
   clearErrors();
   form.reset();
