@@ -1,0 +1,5608 @@
+1
+00:00:00,600 --> 00:00:02,306
+Hello everyone, and welcome.
+
+2
+00:00:02,486 --> 00:00:09,612
+This is our technical presentation for the IT Elective IV: Team Project course at Vistula University.
+
+3
+00:00:09,792 --> 00:00:13,824
+My name is Sudenaz, student number 79730.
+
+4
+00:00:14,354 --> 00:00:18,343
+And I'm Salih, student number 79732.
+
+5
+00:00:18,523 --> 00:00:31,408
+Over the next two hours, we will build a complete AI document assistant together: an application that answers questions about your own documents, and shows exactly where every answer comes from.
+
+6
+00:00:31,938 --> 00:00:36,738
+We will start from the very foundations, relational databases and SQL.
+
+7
+00:00:36,918 --> 00:00:46,902
+Then, step by step, we will arrive at retrieval-augmented generation, or RAG, which is one of the most important patterns in modern AI applications.
+
+8
+00:00:47,082 --> 00:00:49,621
+You don't need any previous experience with AI.
+
+9
+00:00:49,801 --> 00:00:52,489
+If you know what a table is, you can follow along.
+
+10
+00:00:53,619 --> 00:00:55,752
+Let's look at the destination first.
+
+11
+00:00:55,932 --> 00:00:58,770
+This is a real question to our application.
+
+12
+00:00:58,950 --> 00:01:05,435
+A user adds documents, for example company policies, lecture notes or technical manuals.
+
+13
+00:01:05,615 --> 00:01:08,516
+Then they simply ask a question in plain English.
+
+14
+00:01:09,046 --> 00:01:11,521
+The important part is what happens next.
+
+15
+00:01:11,701 --> 00:01:13,493
+The assistant does not guess.
+
+16
+00:01:13,673 --> 00:01:20,073
+First, it searches the stored documents and finds the passages that are most relevant to the question.
+
+17
+00:01:20,253 --> 00:01:28,104
+Only then does it ask a language model to write an answer, and the model is instructed to use only those passages.
+
+18
+00:01:28,284 --> 00:01:35,196
+That is why every claim in the answer has a numbered citation, pointing back to the exact passage it came from.
+
+19
+00:01:35,726 --> 00:01:44,515
+And just as important: when the documents do not contain the answer, the assistant says so, instead of inventing something that sounds convincing.
+
+20
+00:01:44,695 --> 00:01:53,378
+Behind this simple screen there is a relational database, a vector index, a REST API and a language model running on a normal laptop.
+
+21
+00:01:53,558 --> 00:01:59,872
+By the end of this presentation, you will understand every one of those parts, and you will be able to build it yourself.
+
+22
+00:02:01,002 --> 00:02:04,202
+Here is what you should be able to do at the end of this tutorial.
+
+23
+00:02:04,382 --> 00:02:06,558
+We grouped the six objectives by colour.
+
+24
+00:02:07,088 --> 00:02:08,710
+The blue ones are about data.
+
+25
+00:02:08,889 --> 00:02:17,231
+First, you will be able to model information relationally, with tables, keys and relationships, and keep it consistent with transactions.
+
+26
+00:02:17,411 --> 00:02:28,888
+Second, you will write practical SQL: not only simple queries, but also aggregations, indexes, and reading a query plan to understand why a query is fast or slow.
+
+27
+00:02:29,418 --> 00:02:31,786
+The orange objectives are about AI.
+
+28
+00:02:31,966 --> 00:02:39,902
+You will be able to explain what an embedding is, and why two sentences with completely different words can still be close to each other.
+
+29
+00:02:40,082 --> 00:02:46,482
+You will search by meaning directly inside PostgreSQL, using the pgvector extension.
+
+30
+00:02:46,662 --> 00:02:56,262
+And you will build the full RAG pipeline: splitting documents into chunks, retrieving them, writing the prompt, and producing answers with citations.
+
+31
+00:02:56,792 --> 00:03:03,128
+The last objective, in green, is what turns a demo into real software: testing and evaluation.
+
+32
+00:03:03,308 --> 00:03:08,663
+We will measure how good our retrieval really is, and we will look closely at the cases where it fails.
+
+33
+00:03:09,793 --> 00:03:11,606
+Who is this tutorial for?
+
+34
+00:03:11,786 --> 00:03:19,061
+We wrote it for students and developers who know the basics of databases, but have never built an AI application.
+
+35
+00:03:19,591 --> 00:03:24,007
+You should know basic SQL: select, where, and a simple join.
+
+36
+00:03:24,187 --> 00:03:28,240
+You should be able to read Python: functions, lists and dictionaries.
+
+37
+00:03:28,420 --> 00:03:36,975
+And it helps to know the basics of HTTP: what GET and POST are, what a status code is, and what JSON looks like.
+
+38
+00:03:37,505 --> 00:03:43,436
+What you don't need: no machine learning, no statistics, no GPU and no paid cloud account.
+
+39
+00:03:43,616 --> 00:03:48,629
+And no experience with language models; Salih starts from zero in chapter one.
+
+40
+00:03:49,159 --> 00:03:57,010
+If you want to run everything yourself, you need Python three point eleven or newer, Git, and a laptop with eight gigabytes of memory.
+
+41
+00:03:57,190 --> 00:04:03,462
+PostgreSQL is started automatically by a Python package, and Ollama runs the local models.
+
+42
+00:04:03,642 --> 00:04:09,338
+If you don't want to install anything, you can follow the whole tutorial with our live demo in the browser.
+
+43
+00:04:09,518 --> 00:04:14,744
+Our promise: every chapter starts from the basics and ends with working code you can run.
+
+44
+00:04:15,874 --> 00:04:17,282
+This is our roadmap.
+
+45
+00:04:17,462 --> 00:04:22,390
+There are nine chapters, about two hours in total, and the order is deliberate.
+
+46
+00:04:22,920 --> 00:04:31,859
+After this introduction, I will explain in chapter one why RAG exists at all, and which problem of language models it solves.
+
+47
+00:04:32,039 --> 00:04:41,575
+Then Sudenaz takes over for chapter two, relational databases and SQL, because everything we build later stands on that data model.
+
+48
+00:04:42,105 --> 00:04:52,217
+In chapter three I move to the AI side: embeddings and vector search, the technique that lets a database search by meaning instead of by words.
+
+49
+00:04:52,747 --> 00:04:55,606
+Chapters four and five are the engineering core.
+
+50
+00:04:55,786 --> 00:05:02,591
+In chapter four we design the system together: the database schema, the RAG pipeline and the API contract.
+
+51
+00:05:02,771 --> 00:05:05,694
+In chapter five we walk through the actual source code.
+
+52
+00:05:05,874 --> 00:05:12,935
+Chapter six is a live demonstration of the running application, including the cases where it should refuse to answer.
+
+53
+00:05:13,465 --> 00:05:22,254
+In chapter seven I deploy the application for free on the internet, show how we test and evaluate it with real numbers, and how to troubleshoot it.
+
+54
+00:05:22,434 --> 00:05:28,941
+And in chapter eight we talk honestly about its limitations, summarise what we learned, and list the references.
+
+55
+00:05:29,121 --> 00:05:34,561
+The key idea of the whole structure is at the bottom of the slide: data first, then AI.
+
+56
+00:05:35,691 --> 00:05:42,987
+Throughout the tutorial we use one running example: Lumen Labs, a fictional software company with an office in Warsaw.
+
+57
+00:05:43,167 --> 00:05:48,650
+It's fictional on purpose, so our data contains no real personal or company information.
+
+58
+00:05:49,180 --> 00:05:50,524
+There are two collections.
+
+59
+00:05:50,704 --> 00:06:01,626
+The Lumen Labs handbook has five documents: the remote work policy, vacation and leave, expense reimbursement, information security basics, and an onboarding checklist.
+
+60
+00:06:01,806 --> 00:06:11,598
+The second collection, database notes, contains three of our own study notes: the relational model, indexes and EXPLAIN, and vector search with pgvector.
+
+61
+00:06:12,128 --> 00:06:15,691
+On the right are some questions we will ask the assistant.
+
+62
+00:06:15,871 --> 00:06:18,260
+How much time off do I get per year?
+
+63
+00:06:18,440 --> 00:06:19,784
+Twenty-six days.
+
+64
+00:06:19,964 --> 00:06:23,378
+I clicked a strange link in an e-mail, who do I tell?
+
+65
+00:06:23,558 --> 00:06:25,990
+The security team, within one hour.
+
+66
+00:06:26,170 --> 00:06:27,727
+Can I work from home?
+
+67
+00:06:27,907 --> 00:06:29,550
+Up to three days a week.
+
+68
+00:06:29,730 --> 00:06:39,458
+And two questions it should refuse: the parking spaces, at least until we add a document about parking in the live demo, and who the CEO is.
+
+69
+00:06:39,988 --> 00:06:41,844
+Why is the data so small?
+
+70
+00:06:42,024 --> 00:06:44,882
+Eight short documents become sixteen chunks.
+
+71
+00:06:45,062 --> 00:06:53,916
+That's small enough that we can check every single answer by hand, which is exactly what you want when you are learning, and when you are evaluating.
+
+72
+00:06:55,046 --> 00:06:58,907
+One promise before we start: everything in this tutorial is free.
+
+73
+00:06:59,087 --> 00:07:02,842
+You can run all of it on your own computer, without any paid service.
+
+74
+00:07:03,022 --> 00:07:07,032
+We developed and tested it on a laptop with eight gigabytes of memory.
+
+75
+00:07:07,562 --> 00:07:14,410
+The backend is written in Python with FastAPI, which gives us a clean REST API with automatic validation.
+
+76
+00:07:14,590 --> 00:07:23,721
+Our data lives in PostgreSQL, together with the pgvector extension, so relational data and vectors are stored in the same database.
+
+77
+00:07:23,901 --> 00:07:30,557
+Locally, a small Python package even starts PostgreSQL for you, so there is nothing to install by hand.
+
+78
+00:07:31,087 --> 00:07:36,890
+For the AI part we use Ollama, a free tool that runs open models locally.
+
+79
+00:07:37,070 --> 00:07:45,795
+We use a small chat model, llama 3.2 with three billion parameters, and an embedding model called nomic embed text.
+
+80
+00:07:45,975 --> 00:07:52,332
+The frontend is plain HTML, CSS and JavaScript, so there is no build step.
+
+81
+00:07:52,862 --> 00:07:56,958
+For quality, we have thirty-seven automated tests with pytest.
+
+82
+00:07:57,138 --> 00:08:12,178
+And because a local model cannot be hosted for free, the public demo uses the same code with free hosted services: Render for the application, Supabase for the database, and the free tier of Google's Gemini for the models.
+
+83
+00:08:12,708 --> 00:08:20,900
+All the source code, the sample documents and the exact instructions are in our GitHub repository, and the live demo is linked there too.
+
+84
+00:08:21,080 --> 00:08:24,856
+We recommend cloning it now; the next slide shows exactly how.
+
+85
+00:08:25,986 --> 00:08:29,101
+The last slide of the introduction: how to follow along.
+
+86
+00:08:29,281 --> 00:08:30,860
+These are the exact commands.
+
+87
+00:08:31,040 --> 00:08:37,994
+Clone our repository, go into the example folder, create a virtual environment and install the requirements.
+
+88
+00:08:38,174 --> 00:08:43,251
+Then initialise the database with the test data, and start the application with uvicorn.
+
+89
+00:08:43,432 --> 00:08:45,800
+It runs on localhost port eight thousand.
+
+90
+00:08:45,980 --> 00:08:55,622
+One request to the index endpoint splits the documents into chunks and embeds them, and pytest runs all thirty-seven tests, without any AI model.
+
+91
+00:08:56,152 --> 00:09:08,248
+For the local models, install Ollama and pull two free models: nomic embed text for the embeddings, and llama three point two with three billion parameters for the answers.
+
+92
+00:09:08,428 --> 00:09:21,570
+If you don't want to install anything, the same application runs online at from dash sql dash to dash rag dot onrender dot com, and the API documentation is at slash docs.
+
+93
+00:09:22,100 --> 00:09:32,894
+Everything is in one repository: the code, the SQL, the tests, the slides with these speaker notes, and even the tooling we used to produce this video.
+
+94
+00:09:33,074 --> 00:09:37,042
+Our tip: pause the video after each chapter and run its code.
+
+95
+00:09:37,222 --> 00:09:38,588
+That's how it sticks.
+
+96
+00:09:38,768 --> 00:09:42,928
+And now, let's start with the question: why do we need RAG at all?
+
+97
+00:09:44,058 --> 00:09:45,146
+Chapter one.
+
+98
+00:09:45,326 --> 00:09:51,512
+Before we write a single line of SQL, let's understand the problem we are trying to solve.
+
+99
+00:09:51,692 --> 00:09:55,362
+Why do we need retrieval-augmented generation at all?
+
+100
+00:09:55,542 --> 00:09:58,571
+Why can't we just ask a language model directly?
+
+101
+00:09:59,701 --> 00:10:06,634
+A large language model, or LLM, is at its core a very large mathematical function.
+
+102
+00:10:06,814 --> 00:10:13,918
+Its job is surprisingly simple: given some text, predict the next small piece of text, called a token.
+
+103
+00:10:14,098 --> 00:10:18,600
+Then it appends that token and predicts the next one, again and again.
+
+104
+00:10:19,130 --> 00:10:28,175
+To learn this, the model is trained on an enormous amount of text: web pages, books and source code, collected up to a certain date.
+
+105
+00:10:28,355 --> 00:10:35,246
+Training takes weeks on thousands of GPUs, and the result is a set of billions of numbers, the weights.
+
+106
+00:10:35,426 --> 00:10:41,186
+Everything the model knows is compressed into these weights, and after training they are frozen.
+
+107
+00:10:41,716 --> 00:10:43,678
+Look at the example at the bottom.
+
+108
+00:10:43,858 --> 00:10:50,770
+For the input, the capital of Poland is, the model assigns a probability to every possible next token.
+
+109
+00:10:50,950 --> 00:10:56,220
+Warsaw gets almost all of the probability, so the model continues with Warsaw.
+
+110
+00:10:56,750 --> 00:10:58,755
+So the model is not looking anything up.
+
+111
+00:10:58,935 --> 00:11:01,623
+It is producing the most likely continuation.
+
+112
+00:11:01,803 --> 00:11:04,704
+Most of the time, likely and true are the same thing.
+
+113
+00:11:04,884 --> 00:11:09,300
+But not always, and that difference is the reason this presentation exists.
+
+114
+00:11:10,430 --> 00:11:15,081
+Because of the way models are trained, they have three fundamental limitations.
+
+115
+00:11:15,611 --> 00:11:18,022
+The first one is the knowledge cutoff.
+
+116
+00:11:18,202 --> 00:11:23,428
+The training data was collected up to a certain date, and the model knows nothing after it.
+
+117
+00:11:23,608 --> 00:11:28,515
+If you ask about yesterday's match, the model simply cannot know the result.
+
+118
+00:11:29,045 --> 00:11:31,008
+The second one is private data.
+
+119
+00:11:31,188 --> 00:11:33,513
+The model was trained on public text.
+
+120
+00:11:33,693 --> 00:11:39,837
+It has never seen your company's internal documents, your database, or your lecture notes.
+
+121
+00:11:40,017 --> 00:11:48,316
+So a question like, what does our refund policy say, cannot be answered from its weights, no matter how intelligent the model is.
+
+122
+00:11:48,846 --> 00:11:52,238
+The third one is the most dangerous: hallucination.
+
+123
+00:11:52,418 --> 00:11:55,895
+When the model doesn't know the answer, it does not stop.
+
+124
+00:11:56,075 --> 00:12:02,112
+It still produces fluent and confident text, because that is exactly what it was trained to do.
+
+125
+00:12:02,642 --> 00:12:06,546
+And notice that a bigger or newer model doesn't remove these limits.
+
+126
+00:12:06,726 --> 00:12:09,841
+A bigger model has a later cutoff, but it still has one.
+
+127
+00:12:10,021 --> 00:12:12,048
+It still hasn't seen your private data.
+
+128
+00:12:12,228 --> 00:12:15,812
+All three are knowledge problems, so they need a knowledge solution.
+
+129
+00:12:16,942 --> 00:12:20,824
+Let's make hallucination concrete with a question from our own course.
+
+130
+00:12:21,004 --> 00:12:28,066
+Imagine a student asks a general chatbot: what is the late-submission penalty for the Team Project presentation?
+
+131
+00:12:28,596 --> 00:12:33,652
+The model answers immediately: ten percent per day, up to three days, and then zero.
+
+132
+00:12:33,832 --> 00:12:35,538
+It sounds completely reasonable.
+
+133
+00:12:35,718 --> 00:12:38,470
+It has the format of a real university rule.
+
+134
+00:12:38,650 --> 00:12:41,402
+But the model has never seen our course regulations.
+
+135
+00:12:41,582 --> 00:12:46,062
+It has simply produced the kind of answer that usually follows this kind of question.
+
+136
+00:12:46,242 --> 00:12:49,805
+The number is invented, and there is no source the student could check.
+
+137
+00:12:50,335 --> 00:12:51,807
+Why does this happen?
+
+138
+00:12:51,987 --> 00:12:57,640
+First, the model was trained to produce fluent, plausible text, not to verify facts.
+
+139
+00:12:57,820 --> 00:13:03,623
+Second, it has no built-in way to say I don't know: it always produces some continuation.
+
+140
+00:13:03,803 --> 00:13:10,246
+And third, the answer comes from compressed weights, not from a document, so there is nothing it could cite.
+
+141
+00:13:10,776 --> 00:13:14,786
+The lesson is on the bottom of the slide: fluency is not evidence.
+
+142
+00:13:14,966 --> 00:13:18,721
+If we want to trust an answer, it has to come together with its sources.
+
+143
+00:13:19,851 --> 00:13:23,094
+So how can we give a model knowledge it doesn't have?
+
+144
+00:13:23,274 --> 00:13:27,583
+There are three main options, and it is worth comparing them honestly.
+
+145
+00:13:28,113 --> 00:13:32,401
+The simplest option is to put the documents directly into the prompt.
+
+146
+00:13:32,581 --> 00:13:34,650
+For a few pages this works well.
+
+147
+00:13:34,830 --> 00:13:44,452
+But the context window of a model is limited, every request becomes long and expensive, and with hundreds of documents it is simply impossible.
+
+148
+00:13:44,982 --> 00:13:49,782
+The second option is fine-tuning: training the model further on your own data.
+
+149
+00:13:49,962 --> 00:13:56,895
+Fine-tuning is excellent for changing how a model behaves, for example its style or output format.
+
+150
+00:13:57,075 --> 00:14:05,694
+But it is slow and expensive for adding facts, every update means retraining, and the model still cannot tell you where a fact came from.
+
+151
+00:14:06,224 --> 00:14:07,845
+The third option is RAG.
+
+152
+00:14:08,025 --> 00:14:11,609
+We keep the knowledge outside the model, in a database.
+
+153
+00:14:11,789 --> 00:14:19,448
+For every question we retrieve only the few passages that are relevant, and give them to the model together with the question.
+
+154
+00:14:19,628 --> 00:14:28,182
+Updating knowledge is as simple as inserting a row, and because we know which passages were used, citations come for free.
+
+155
+00:14:28,712 --> 00:14:34,835
+A good way to remember the difference: fine-tuning teaches a model how to behave, RAG gives it what to know.
+
+156
+00:14:35,015 --> 00:14:40,668
+In practice, the two are often combined, but for our assistant, RAG is clearly the right choice.
+
+157
+00:14:41,798 --> 00:14:43,740
+Here is RAG in one picture.
+
+158
+00:14:43,920 --> 00:14:48,848
+The name already describes the three steps: retrieval-augmented generation.
+
+159
+00:14:49,378 --> 00:14:50,828
+Step one, retrieve.
+
+160
+00:14:51,008 --> 00:14:56,896
+When a question arrives, we search our documents and find the passages that are most similar to it.
+
+161
+00:14:57,076 --> 00:15:03,199
+In chapter three we will see that similar means similar in meaning, not just sharing the same words.
+
+162
+00:15:03,729 --> 00:15:05,180
+Step two, augment.
+
+163
+00:15:05,360 --> 00:15:12,613
+We build a prompt that contains the question, and right next to it, the retrieved passages, each with an identifier.
+
+164
+00:15:13,143 --> 00:15:14,615
+Step three, generate.
+
+165
+00:15:14,795 --> 00:15:24,864
+The language model writes the answer, and we instruct it to use only the provided passages, to cite them, and to say so when they don't contain the answer.
+
+166
+00:15:25,394 --> 00:15:27,293
+The best analogy is an exam.
+
+167
+00:15:27,473 --> 00:15:34,812
+Without RAG, the model takes a closed-book exam: it answers from memory, it sounds confident, and sometimes it is wrong.
+
+168
+00:15:34,992 --> 00:15:41,328
+With RAG, it takes an open-book exam: first it finds the right page, then it answers and quotes the page.
+
+169
+00:15:41,508 --> 00:15:47,118
+The model's job changes from remember the answer, to read these passages and answer from them.
+
+170
+00:15:47,298 --> 00:15:50,306
+And that is a job language models are very good at.
+
+171
+00:15:51,436 --> 00:15:55,255
+Now you can see why this presentation starts with SQL.
+
+172
+00:15:55,435 --> 00:16:03,030
+In our assistant, almost everything that matters is data, and all of it lives in one PostgreSQL database.
+
+173
+00:16:03,560 --> 00:16:10,536
+The documents and their metadata, like title, owner, date and permissions, are classic relational tables.
+
+174
+00:16:10,716 --> 00:16:19,121
+The chunks, the small passages we retrieve, are stored together with their embeddings in a vector column, thanks to pgvector.
+
+175
+00:16:19,301 --> 00:16:25,530
+Every question and answer is saved with its citations, so we have a history and an audit trail.
+
+176
+00:16:25,710 --> 00:16:30,852
+And when we evaluate the system, the results of every experiment are stored as well.
+
+177
+00:16:31,382 --> 00:16:33,536
+This has practical consequences.
+
+178
+00:16:33,716 --> 00:16:38,751
+Retrieval can only find what was stored well, so bad data means bad answers.
+
+179
+00:16:38,931 --> 00:16:46,184
+Filters like only my documents, or only documents from this year, are just SQL where clauses.
+
+180
+00:16:46,364 --> 00:16:52,338
+And citations are simply joins, from a chunk back to its document, title and page.
+
+181
+00:16:52,868 --> 00:17:01,721
+So before we talk about vectors and language models, we need solid foundations: how to model data, how to query it, and how to keep it consistent.
+
+182
+00:17:01,901 --> 00:17:04,397
+That is exactly what the next chapter is about.
+
+183
+00:17:05,527 --> 00:17:08,215
+Let's recap chapter one in four points.
+
+184
+00:17:08,395 --> 00:17:14,560
+First, a language model predicts likely text, and its knowledge is frozen at training time.
+
+185
+00:17:14,740 --> 00:17:21,524
+Second, this leads to three limits: a knowledge cutoff, no access to private data, and hallucination.
+
+186
+00:17:22,054 --> 00:17:30,417
+Third, RAG solves these by retrieving relevant passages first, and then generating an answer from them, with citations.
+
+187
+00:17:30,597 --> 00:17:35,440
+And fourth, the quality of retrieval depends on how well our data is modelled.
+
+188
+00:17:35,970 --> 00:17:37,655
+Which brings us to chapter two.
+
+189
+00:17:37,835 --> 00:17:41,931
+Let's build those foundations: relational databases and SQL.
+
+190
+00:17:43,061 --> 00:17:44,021
+Chapter two.
+
+191
+00:17:44,201 --> 00:17:49,278
+Now I take over, and we start where every reliable RAG system starts: with the data.
+
+192
+00:17:49,458 --> 00:17:56,434
+In this chapter we will design tables, connect them with keys, protect them with constraints, and query them with SQL.
+
+193
+00:17:56,614 --> 00:18:04,145
+Every query you will see is part of our repository, and every result on the slides is the real output from our database.
+
+194
+00:18:05,275 --> 00:18:10,096
+Imagine we stored our documents the way many people start: in one big spreadsheet.
+
+195
+00:18:10,276 --> 00:18:16,634
+Every row is a document, and next to it we write the name of its collection and the description of that collection.
+
+196
+00:18:17,164 --> 00:18:18,401
+Look at the left side.
+
+197
+00:18:18,581 --> 00:18:22,037
+The same description is repeated in every row of the handbook.
+
+198
+00:18:22,217 --> 00:18:25,652
+That wastes space, but the real problem is consistency.
+
+199
+00:18:25,832 --> 00:18:29,416
+In the last row somebody typed Handbok, without the second o.
+
+200
+00:18:29,596 --> 00:18:32,326
+For a computer, that is now a different collection.
+
+201
+00:18:32,506 --> 00:18:37,029
+And if the description changes, we have to find and update every single copy.
+
+202
+00:18:37,559 --> 00:18:40,610
+So how does a relational database solve this?
+
+203
+00:18:41,140 --> 00:18:43,806
+By splitting the data into two related tables.
+
+204
+00:18:43,986 --> 00:18:48,680
+The collections table stores every collection exactly once, with its own id.
+
+205
+00:18:48,860 --> 00:18:55,857
+The documents table stores only a reference: the column collection id, which points to a row in collections.
+
+206
+00:18:56,037 --> 00:18:58,042
+That reference is called a foreign key.
+
+207
+00:18:58,222 --> 00:19:04,558
+Now a collection name exists in exactly one place, and a typo can't silently create a new collection.
+
+208
+00:19:04,738 --> 00:19:10,754
+This process is called normalisation, and its goal is simple: store every fact exactly once.
+
+209
+00:19:11,884 --> 00:19:14,764
+Here is the complete data model of our assistant.
+
+210
+00:19:14,944 --> 00:19:19,915
+It has five tables, and each one has a primary key, usually a column called id.
+
+211
+00:19:20,095 --> 00:19:25,172
+A primary key is unique and never changes, so it identifies exactly one row.
+
+212
+00:19:25,702 --> 00:19:27,260
+The arrows are foreign keys.
+
+213
+00:19:27,440 --> 00:19:36,869
+A collection contains many documents: that is a one-to-many relationship, and the foreign key collection id lives in the child table, documents.
+
+214
+00:19:37,049 --> 00:19:42,702
+In the same way, one document is split into many chunks, the small passages we will search later.
+
+215
+00:19:43,232 --> 00:19:45,174
+The green part is more interesting.
+
+216
+00:19:45,354 --> 00:19:51,220
+One question can cite several passages, and one passage can be used to answer many different questions.
+
+217
+00:19:51,400 --> 00:19:57,203
+That is a many-to-many relationship, and a relational database models it with a junction table.
+
+218
+00:19:57,383 --> 00:20:00,178
+Our junction table is called question sources.
+
+219
+00:20:00,358 --> 00:20:07,398
+Its primary key is a combination of two columns: the question id and the rank of the passage in the prompt.
+
+220
+00:20:07,928 --> 00:20:11,064
+And this is where the RAG side benefits directly.
+
+221
+00:20:11,244 --> 00:20:18,412
+When the model cites passage number one, we follow the keys: from the chunk, to its document, to its collection.
+
+222
+00:20:18,592 --> 00:20:20,746
+A citation is just a join.
+
+223
+00:20:21,876 --> 00:20:23,455
+Keys are only the beginning.
+
+224
+00:20:23,635 --> 00:20:28,904
+A relational database lets us declare rules, called constraints, directly in the schema.
+
+225
+00:20:29,084 --> 00:20:31,879
+This is a shortened version of our documents table.
+
+226
+00:20:32,409 --> 00:20:34,628
+Not null means a value is required.
+
+227
+00:20:34,808 --> 00:20:40,482
+References creates the foreign key, so a document can never point to a collection that doesn't exist.
+
+228
+00:20:40,662 --> 00:20:48,854
+The option on delete restrict goes one step further: PostgreSQL refuses to delete a collection while it still contains documents.
+
+229
+00:20:49,034 --> 00:20:56,181
+Check describes a rule on the value itself; here, a title must have between one and two hundred visible characters.
+
+230
+00:20:56,361 --> 00:21:03,550
+And unique on the pair collection id and title means one collection cannot contain two documents with the same title.
+
+231
+00:21:04,080 --> 00:21:15,387
+For the chunks table we chose the opposite behaviour, on delete cascade: when a document is deleted, its passages are deleted automatically, because they make no sense on their own.
+
+232
+00:21:15,917 --> 00:21:18,733
+But our API already validates the input.
+
+233
+00:21:18,913 --> 00:21:20,278
+Why check twice?
+
+234
+00:21:20,808 --> 00:21:22,430
+Because they have different jobs.
+
+235
+00:21:22,610 --> 00:21:25,340
+The API gives the user a friendly error message.
+
+236
+00:21:25,520 --> 00:21:30,811
+The database guarantees the rule for every program, every script and every future bug.
+
+237
+00:21:30,991 --> 00:21:34,170
+Validate in the API, enforce in the database.
+
+238
+00:21:35,300 --> 00:21:40,569
+Every REST API we build in this project is, underneath, four SQL statements.
+
+239
+00:21:40,749 --> 00:21:44,525
+Together they are called CRUD: create, read, update and delete.
+
+240
+00:21:45,055 --> 00:21:49,002
+A POST request creates a resource, and becomes an insert statement.
+
+241
+00:21:49,182 --> 00:22:02,024
+Notice returning id at the end: PostgreSQL gives us the new primary key in the same statement, and we answer with status two hundred one, created, and a Location header pointing to the new document.
+
+242
+00:22:02,554 --> 00:22:06,373
+A GET request becomes a select with a where clause on the primary key.
+
+243
+00:22:06,553 --> 00:22:10,756
+If no row comes back, the correct answer is four hundred four, not found.
+
+244
+00:22:10,936 --> 00:22:12,706
+PUT and PATCH become an update.
+
+245
+00:22:12,886 --> 00:22:17,366
+PUT replaces the whole document, PATCH changes only the fields that were sent.
+
+246
+00:22:17,546 --> 00:22:19,701
+And DELETE becomes a delete statement.
+
+247
+00:22:19,881 --> 00:22:28,841
+Here we use returning again: if no id comes back, nothing was deleted, so we answer four hundred four; otherwise two hundred four, no content.
+
+248
+00:22:29,371 --> 00:22:32,187
+And the dollar one, dollar two in the statements?
+
+249
+00:22:32,717 --> 00:22:33,976
+Those are parameters.
+
+250
+00:22:34,156 --> 00:22:37,100
+The values are sent separately from the SQL text.
+
+251
+00:22:37,280 --> 00:22:41,397
+We will see at the end of this chapter why that matters so much for security.
+
+252
+00:22:42,527 --> 00:22:46,495
+Because the data is split into tables, we need a way to put it back together.
+
+253
+00:22:46,675 --> 00:22:47,720
+That is a join.
+
+254
+00:22:48,250 --> 00:22:51,877
+On the left is an inner join between documents and collections.
+
+255
+00:22:52,057 --> 00:23:01,337
+For every document, PostgreSQL finds the collection whose id equals the document's collection id, and returns them together as one row.
+
+256
+00:23:01,517 --> 00:23:05,400
+An inner join only returns rows that have a match on both sides.
+
+257
+00:23:05,580 --> 00:23:08,822
+The result is all eight documents with their collection names.
+
+258
+00:23:09,352 --> 00:23:12,168
+On the right is a left join, and the order matters.
+
+259
+00:23:12,348 --> 00:23:16,572
+We start from collections, and for each collection we attach its documents.
+
+260
+00:23:16,752 --> 00:23:23,408
+If a collection has no documents at all, a left join still keeps it, and the document columns are simply null.
+
+261
+00:23:23,588 --> 00:23:26,532
+Counting the document ids then gives zero.
+
+262
+00:23:27,062 --> 00:23:30,561
+So the empty collection only shows up with the left join.
+
+263
+00:23:31,091 --> 00:23:32,008
+Exactly.
+
+264
+00:23:32,188 --> 00:23:37,159
+With an inner join it would disappear from the list, and a user interface would never show it.
+
+265
+00:23:37,339 --> 00:23:44,486
+Our API uses this left join for the collections endpoint, and that is why new, empty collections appear immediately.
+
+266
+00:23:44,666 --> 00:23:47,183
+Choose the join by the question you are asking.
+
+267
+00:23:48,313 --> 00:23:49,721
+Joins combine rows.
+
+268
+00:23:49,901 --> 00:23:55,362
+Aggregation does the opposite: it collapses many rows into one summary row per group.
+
+269
+00:23:55,542 --> 00:23:59,852
+The aggregate functions are count, sum, average, minimum and maximum.
+
+270
+00:24:00,382 --> 00:24:09,278
+This query groups the documents by collection, and for each collection computes the number of documents, the total number of characters and the average length.
+
+271
+00:24:09,458 --> 00:24:14,940
+The last line, having, keeps only the groups whose average length is above nine hundred characters.
+
+272
+00:24:15,120 --> 00:24:22,800
+In our data, only the Database Notes collection passes, with three documents and an average of one thousand twenty-three characters.
+
+273
+00:24:23,330 --> 00:24:26,317
+Why can't we write that condition in the where clause?
+
+274
+00:24:26,847 --> 00:24:31,668
+Because of the order in which PostgreSQL evaluates a query, shown on the right.
+
+275
+00:24:31,848 --> 00:24:33,491
+It is not the order we write it.
+
+276
+00:24:33,671 --> 00:24:46,364
+First the rows are built from the tables and joins, then where filters individual rows, then the rows are grouped, then having filters whole groups, and only then the select list is computed, sorted and limited.
+
+277
+00:24:46,544 --> 00:24:50,320
+At the time where runs, the groups and their averages don't exist yet.
+
+278
+00:24:50,500 --> 00:24:53,978
+So the rule is: where filters rows, having filters groups.
+
+279
+00:24:55,108 --> 00:25:02,766
+Window functions are one of the most useful features of modern SQL, and our API uses one in its list endpoint.
+
+280
+00:25:03,296 --> 00:25:10,678
+On the left, count star over empty brackets counts all rows of the result, but unlike group by, it does not collapse them.
+
+281
+00:25:10,858 --> 00:25:15,700
+Every row keeps its own id and title, and gets the total as an extra column.
+
+282
+00:25:15,880 --> 00:25:18,099
+Then limit and offset cut out one page.
+
+283
+00:25:18,279 --> 00:25:28,178
+So with a single query, our API returns the first page of documents and also knows that there are eight in total, which the user interface needs for paging.
+
+284
+00:25:28,708 --> 00:25:32,889
+On the right, the window is partitioned by collection, and ordered by length.
+
+285
+00:25:33,069 --> 00:25:38,104
+Row number numbers the documents inside each collection, from the longest to the shortest.
+
+286
+00:25:38,284 --> 00:25:42,401
+To filter on that number, we first give the query a name with the keyword with.
+
+287
+00:25:42,581 --> 00:25:45,845
+This is called a common table expression, or CTE.
+
+288
+00:25:46,025 --> 00:25:50,676
+It reads like a temporary table: first rank the documents, then keep rank one.
+
+289
+00:25:50,856 --> 00:25:53,928
+The result is the longest document of each collection.
+
+290
+00:25:54,458 --> 00:25:59,194
+So partition by is a bit like group by, but without losing the rows.
+
+291
+00:25:59,724 --> 00:26:00,641
+Exactly.
+
+292
+00:26:01,771 --> 00:26:08,982
+Now a mistake that I find very instructive, because the query runs without any error, and still returns wrong numbers.
+
+293
+00:26:09,162 --> 00:26:10,634
+It's called the fan-out trap.
+
+294
+00:26:11,164 --> 00:26:19,526
+On the left, we want the total length of all documents per collection, and we also join chunks, because we would like to count them in the same query.
+
+295
+00:26:19,706 --> 00:26:26,405
+The problem: a document with two chunks now appears in two rows after the join, so its length is added twice.
+
+296
+00:26:26,585 --> 00:26:39,172
+In our database every document has exactly two chunks, and the result is exactly double: eight thousand eight hundred thirty-four characters for the handbook, instead of the correct four thousand four hundred seventeen.
+
+297
+00:26:39,352 --> 00:26:46,050
+And the more passages we index, the bigger the total grows, although the documents themselves haven't changed at all.
+
+298
+00:26:46,580 --> 00:26:48,074
+And nothing warns you.
+
+299
+00:26:48,604 --> 00:26:49,350
+Nothing.
+
+300
+00:26:49,530 --> 00:26:51,173
+That is why it is dangerous.
+
+301
+00:26:51,353 --> 00:26:56,409
+The fix is on the right, and it is exactly the query behind our statistics endpoint.
+
+302
+00:26:56,589 --> 00:27:04,077
+We aggregate each level separately in its own CTE: documents per collection in one, chunks per collection in the other.
+
+303
+00:27:04,257 --> 00:27:07,436
+Each CTE returns at most one row per collection.
+
+304
+00:27:07,616 --> 00:27:09,941
+Only then we join them to the collections.
+
+305
+00:27:10,121 --> 00:27:11,934
+Now no row can be multiplied.
+
+306
+00:27:12,114 --> 00:27:17,256
+The rule: never aggregate across two independent one-to-many joins in a single step.
+
+307
+00:27:18,386 --> 00:27:22,119
+A transaction groups several statements into one unit of work.
+
+308
+00:27:22,299 --> 00:27:26,608
+Between begin and commit, either everything succeeds, or nothing is saved.
+
+309
+00:27:27,138 --> 00:27:31,512
+In this example, we start a transaction and update the source of a document.
+
+310
+00:27:31,692 --> 00:27:39,030
+Returning shows the new value, and a column called touched, which tells us that updated at is now later than created at.
+
+311
+00:27:39,210 --> 00:27:43,946
+But then we roll back, and the change disappears completely, as if it never happened.
+
+312
+00:27:44,476 --> 00:27:47,399
+Transactions give us the four ACID guarantees.
+
+313
+00:27:47,579 --> 00:27:49,307
+Atomicity: all or nothing.
+
+314
+00:27:49,487 --> 00:27:52,964
+Consistency: constraints hold after every transaction.
+
+315
+00:27:53,144 --> 00:27:56,451
+Isolation: other users never see half-finished work.
+
+316
+00:27:56,631 --> 00:28:00,407
+And durability: once committed, data survives even a crash.
+
+317
+00:28:00,937 --> 00:28:02,964
+And who changed updated at?
+
+318
+00:28:03,144 --> 00:28:05,021
+We didn't set it in the update.
+
+319
+00:28:05,551 --> 00:28:06,554
+A trigger did.
+
+320
+00:28:06,734 --> 00:28:14,158
+At the bottom right, a trigger runs a small function before every update of a document, and sets updated at to the current time.
+
+321
+00:28:14,338 --> 00:28:18,903
+So the timestamp is always correct, no matter which program changes the row.
+
+322
+00:28:19,083 --> 00:28:28,278
+In our API, every HTTP request runs in its own transaction: it commits when the request succeeds, and rolls back when anything fails.
+
+323
+00:28:29,408 --> 00:28:34,954
+Without an index, PostgreSQL answers a query by reading the whole table, row by row.
+
+324
+00:28:35,134 --> 00:28:36,905
+That is called a sequential scan.
+
+325
+00:28:37,085 --> 00:28:44,232
+An index is an additional data structure, like the index at the back of a book, that leads directly to the matching rows.
+
+326
+00:28:44,762 --> 00:28:47,962
+Explain shows the plan that PostgreSQL has chosen.
+
+327
+00:28:48,142 --> 00:28:50,659
+Here we search the documents for the word phishing.
+
+328
+00:28:50,839 --> 00:28:55,276
+Interestingly, the plan is a sequential scan, although we created an index.
+
+329
+00:28:55,456 --> 00:28:56,139
+Why?
+
+330
+00:28:56,319 --> 00:28:58,388
+Because our table has only eight rows.
+
+331
+00:28:58,568 --> 00:29:01,427
+Reading eight rows is cheaper than using the index.
+
+332
+00:29:01,607 --> 00:29:05,468
+The planner estimates the cost of every option and picks the cheapest one.
+
+333
+00:29:05,998 --> 00:29:10,094
+To prove that the index works, we temporarily forbid sequential scans.
+
+334
+00:29:10,274 --> 00:29:14,306
+Now the plan uses a bitmap index scan on our full-text index.
+
+335
+00:29:14,486 --> 00:29:19,158
+On a table with thousands of documents, the planner chooses this plan by itself.
+
+336
+00:29:19,688 --> 00:29:21,630
+Which index should I use when?
+
+337
+00:29:22,160 --> 00:29:25,402
+The default B-tree for equality, ranges and sorting.
+
+338
+00:29:25,582 --> 00:29:27,118
+GIN for full-text search.
+
+339
+00:29:27,298 --> 00:29:31,906
+And HNSW for vectors, which Salih explains in the next chapter.
+
+340
+00:29:32,086 --> 00:29:37,974
+One trap: PostgreSQL does not index foreign keys automatically, so we did it ourselves.
+
+341
+00:29:38,154 --> 00:29:41,504
+And always measure with explain analyze, instead of guessing.
+
+342
+00:29:42,634 --> 00:29:47,114
+Before we come back to search, one security rule that every developer must know.
+
+343
+00:29:47,294 --> 00:29:51,091
+Never build SQL by pasting user input into a string.
+
+344
+00:29:51,621 --> 00:29:57,786
+On the left, the title from the request is inserted into the SQL text with a Python f-string.
+
+345
+00:29:57,966 --> 00:30:03,577
+Now imagine somebody sends this title: x, quote, semicolon, drop table documents.
+
+346
+00:30:03,757 --> 00:30:10,797
+The quote closes our string, and the rest becomes a second SQL statement, which the database happily executes.
+
+347
+00:30:10,977 --> 00:30:18,678
+This attack is called SQL injection, and for decades it has been one of the most common security problems on the web.
+
+348
+00:30:19,208 --> 00:30:24,307
+On the right is the safe version, and every query in our application is written like this.
+
+349
+00:30:24,487 --> 00:30:28,306
+The SQL text is fixed and contains only a placeholder.
+
+350
+00:30:28,486 --> 00:30:33,158
+The value is passed separately, and the driver sends it to PostgreSQL as data.
+
+351
+00:30:33,338 --> 00:30:36,111
+Whatever the user types, it can never become code.
+
+352
+00:30:36,641 --> 00:30:40,588
+What about the dynamic update in PATCH, where the columns change?
+
+353
+00:30:41,118 --> 00:30:42,142
+Good question.
+
+354
+00:30:42,322 --> 00:30:49,276
+There, the column names come from our own validated model, never from the user, and all the values are still parameters.
+
+355
+00:30:49,456 --> 00:30:53,040
+The rule is simple: every value from a user is a parameter.
+
+356
+00:30:53,220 --> 00:30:54,330
+No exceptions.
+
+357
+00:30:55,460 --> 00:30:59,492
+Now let's come back to search, because this is where SQL meets RAG.
+
+358
+00:30:59,672 --> 00:31:02,146
+Most beginners search with like and percent signs.
+
+359
+00:31:02,326 --> 00:31:09,153
+That is slow, because it cannot use a normal index, and it is naive, because it compares characters, not words.
+
+360
+00:31:09,683 --> 00:31:12,883
+PostgreSQL has real full-text search built in.
+
+361
+00:31:13,063 --> 00:31:17,095
+We added a generated column called search, of type ts vector.
+
+362
+00:31:17,275 --> 00:31:22,736
+PostgreSQL fills it automatically from the title and the content, and keeps it up to date.
+
+363
+00:31:22,916 --> 00:31:31,386
+It splits the text into words, reduces every word to its stem, so days and day become the same word, and removes stop words like the.
+
+364
+00:31:31,566 --> 00:31:36,216
+The title gets weight A, the content weight B, so a match in the title counts more.
+
+365
+00:31:36,396 --> 00:31:38,380
+A GIN index makes the search fast.
+
+366
+00:31:38,910 --> 00:31:46,910
+The query below uses web search to ts query, which understands the syntax people know from search engines, like quotes and minus.
+
+367
+00:31:47,090 --> 00:31:53,597
+Searching for vacation days carry over finds the Vacation and Leave document, ranked by ts rank.
+
+368
+00:31:54,127 --> 00:31:56,111
+So keyword search is solved?
+
+369
+00:31:56,641 --> 00:31:57,878
+For keywords, yes.
+
+370
+00:31:58,058 --> 00:31:59,445
+But look at the next slide.
+
+371
+00:32:00,575 --> 00:32:02,452
+Here is the limit of keyword search.
+
+372
+00:32:02,632 --> 00:32:05,128
+A user asks: how much time off do I get?
+
+373
+00:32:05,308 --> 00:32:11,666
+The answer is clearly in our documents: full-time employees receive twenty-six days of paid vacation.
+
+374
+00:32:11,846 --> 00:32:13,702
+But the result is zero rows.
+
+375
+00:32:14,232 --> 00:32:15,512
+The reason is simple.
+
+376
+00:32:15,692 --> 00:32:17,398
+The document says vacation.
+
+377
+00:32:17,578 --> 00:32:19,093
+The question says time off.
+
+378
+00:32:19,273 --> 00:32:26,270
+The meaning is the same, but the two texts don't share a single important word, and keyword search only matches words.
+
+379
+00:32:26,800 --> 00:32:30,064
+On the right is a small experiment from our repository.
+
+380
+00:32:30,244 --> 00:32:34,554
+We wrote seven questions the way real users ask them, with their own words.
+
+381
+00:32:34,734 --> 00:32:43,246
+Keyword search found the right document for only one of them: can I work from home, because the word home really appears in the remote work policy.
+
+382
+00:32:43,426 --> 00:32:48,524
+For one question it even found the wrong document, and for five it found nothing at all.
+
+383
+00:32:49,054 --> 00:32:52,190
+And this is exactly what users do all the time.
+
+384
+00:32:52,370 --> 00:32:54,610
+They don't know the words of the document.
+
+385
+00:32:55,140 --> 00:32:55,866
+Right.
+
+386
+00:32:56,046 --> 00:33:00,355
+So SQL gives us a solid, consistent and fast store for our data.
+
+387
+00:33:00,535 --> 00:33:03,287
+What we still need is a way to search by meaning.
+
+388
+00:33:04,417 --> 00:33:05,996
+Let's recap chapter two.
+
+389
+00:33:06,176 --> 00:33:13,770
+First, normalise your data and connect the tables with primary and foreign keys, so that every fact is stored exactly once.
+
+390
+00:33:14,300 --> 00:33:23,516
+Second, let the database enforce the rules: constraints, transactions and triggers protect the data from every program, not only from our API.
+
+391
+00:33:23,696 --> 00:33:31,163
+Third, query precisely: joins, aggregation, window functions and CTEs, and watch out for the fan-out trap.
+
+392
+00:33:31,343 --> 00:33:33,476
+And never build SQL from strings.
+
+393
+00:33:34,006 --> 00:33:39,212
+And fourth, full-text search is fast and language-aware, but it finds words, not meaning.
+
+394
+00:33:39,392 --> 00:33:43,872
+That is the gap Salih closes in chapter three: embeddings and vector search.
+
+395
+00:33:45,002 --> 00:33:46,132
+Chapter three.
+
+396
+00:33:46,312 --> 00:33:55,571
+Sudenaz has just shown us the limit of keyword search: users ask with their own words, and those words are often not in the document.
+
+397
+00:33:55,751 --> 00:33:58,354
+In this chapter we solve that problem.
+
+398
+00:33:58,534 --> 00:34:06,619
+We will turn text into numbers that capture meaning, store those numbers in PostgreSQL, and search them with SQL.
+
+399
+00:34:07,749 --> 00:34:12,272
+An embedding is a list of numbers that represents the meaning of a text.
+
+400
+00:34:12,452 --> 00:34:19,086
+We give a text to an embedding model, here the free model nomic embed text, and it returns a vector.
+
+401
+00:34:19,616 --> 00:34:22,411
+This is a real example from our database.
+
+402
+00:34:22,591 --> 00:34:26,943
+The passage about vacation becomes seven hundred sixty-eight numbers.
+
+403
+00:34:27,123 --> 00:34:37,875
+You can see the first six on the slide: zero point zero zero eight, zero point zero four five, minus zero point two zero six, and so on.
+
+404
+00:34:38,405 --> 00:34:40,112
+Three things are important.
+
+405
+00:34:40,292 --> 00:34:42,766
+First, every text gets the same length.
+
+406
+00:34:42,946 --> 00:34:48,941
+A single word, a sentence or a whole paragraph: always seven hundred sixty-eight numbers.
+
+407
+00:34:49,121 --> 00:34:52,385
+Second, no single number has a meaning you could read.
+
+408
+00:34:52,565 --> 00:34:55,552
+The meaning is in the direction of the whole vector.
+
+409
+00:34:55,732 --> 00:35:04,862
+And third, the model learned these vectors from billions of sentences, so that texts used in similar contexts end up with similar vectors.
+
+410
+00:35:05,392 --> 00:35:10,022
+So if two texts mean the same thing with different words, their vectors are still close?
+
+411
+00:35:10,552 --> 00:35:11,576
+Exactly.
+
+412
+00:35:11,756 --> 00:35:19,116
+And that turns search by meaning into a geometry problem: find the vectors that are closest to the vector of the question.
+
+413
+00:35:20,246 --> 00:35:22,870
+How do we measure that two vectors are close?
+
+414
+00:35:23,050 --> 00:35:26,804
+For text embeddings, the standard is cosine similarity.
+
+415
+00:35:26,984 --> 00:35:30,526
+Imagine every vector as an arrow from the origin.
+
+416
+00:35:30,706 --> 00:35:34,652
+Cosine similarity measures the angle between two arrows.
+
+417
+00:35:34,832 --> 00:35:38,630
+If they point in the same direction, the similarity is one.
+
+418
+00:35:38,810 --> 00:35:41,882
+If they are unrelated, it is around zero.
+
+419
+00:35:42,412 --> 00:35:47,276
+The formula is the dot product of the two vectors, divided by their lengths.
+
+420
+00:35:47,456 --> 00:36:01,792
+Our vectors are normalised to length one, so the similarity is simply the dot product. pgvector works with the cosine distance, which is one minus the similarity, so the smallest distance is the best match.
+
+421
+00:36:02,322 --> 00:36:04,626
+Now the real numbers at the bottom.
+
+422
+00:36:04,806 --> 00:36:10,822
+We embedded the question, how much time off do I get, and compared it with four passages.
+
+423
+00:36:11,002 --> 00:36:15,972
+The vacation passage has a similarity of zero point seven five six.
+
+424
+00:36:16,152 --> 00:36:23,726
+The expense, phishing and index passages are all between zero point four nine and zero point five four.
+
+425
+00:36:24,256 --> 00:36:29,141
+Even though the question and the vacation passage don't share a single important word.
+
+426
+00:36:29,671 --> 00:36:30,695
+Exactly.
+
+427
+00:36:30,875 --> 00:36:33,008
+That is the difference to keyword search.
+
+428
+00:36:33,188 --> 00:36:37,903
+The model has learned that time off and vacation mean nearly the same thing.
+
+429
+00:36:39,033 --> 00:36:43,897
+An important point about similarity: it is a ranking, not a yes or no.
+
+430
+00:36:44,077 --> 00:36:48,856
+Here we compared the same question with twelve short sentences from the handbook.
+
+431
+00:36:49,036 --> 00:36:55,692
+Orange sentences are about leave, blue ones about expenses, and violet ones about security.
+
+432
+00:36:56,222 --> 00:37:06,099
+The top three are all about leave: twenty-six days of paid vacation, request time off in Harbor, and carry over at most five vacation days.
+
+433
+00:37:06,279 --> 00:37:07,815
+So far, perfect.
+
+434
+00:37:07,995 --> 00:37:09,552
+But look at place four.
+
+435
+00:37:09,732 --> 00:37:21,231
+A sentence about expenses, submit expenses within thirty days, is slightly more similar than the sentence about the doctor's certificate, which is actually about leave as well.
+
+436
+00:37:21,761 --> 00:37:23,660
+So the model is not always right?
+
+437
+00:37:24,190 --> 00:37:28,712
+It is good, but not perfect, and the differences between the scores are small.
+
+438
+00:37:28,892 --> 00:37:33,223
+That is why a RAG system does not ask whether a passage is relevant.
+
+439
+00:37:33,403 --> 00:37:36,646
+It asks: which k passages are the closest?
+
+440
+00:37:36,826 --> 00:37:42,074
+We take the best few, usually three to five, and give them all to the language model.
+
+441
+00:37:42,254 --> 00:37:49,208
+Later we will see that the model then decides which of them actually answer the question, and cites only those.
+
+442
+00:37:50,338 --> 00:37:54,776
+Before we can embed anything, we have to decide what a unit of search is.
+
+443
+00:37:54,956 --> 00:38:03,041
+If we embed a whole document, its vector is an average of many topics, and a question about one detail gets lost.
+
+444
+00:38:03,221 --> 00:38:07,594
+If we embed single sentences, we lose the context around them.
+
+445
+00:38:07,774 --> 00:38:13,364
+The solution is chunking: we split each document into passages of a useful size.
+
+446
+00:38:13,894 --> 00:38:16,688
+Our strategy is simple and explainable.
+
+447
+00:38:16,868 --> 00:38:21,370
+We split at paragraphs, and very long paragraphs at the end of sentences.
+
+448
+00:38:21,550 --> 00:38:29,592
+Then we pack consecutive pieces into chunks of at most seven hundred characters, which is about one hundred fifty tokens.
+
+449
+00:38:29,772 --> 00:38:33,484
+Every new chunk starts with the last sentence of the previous one.
+
+450
+00:38:33,664 --> 00:38:37,739
+This overlap means that a fact cut at a border can still be found.
+
+451
+00:38:37,919 --> 00:38:44,916
+And when we embed a chunk, we put the document title in front of it, so the vector knows what the passage is about.
+
+452
+00:38:45,446 --> 00:38:54,684
+On the left you see the real result for the remote work policy: two chunks, of six hundred sixty-two and six hundred thirty-six characters.
+
+453
+00:38:54,864 --> 00:39:02,394
+The sentence in bold, about working from another country, is the overlap: it ends chunk zero and starts chunk one.
+
+454
+00:39:02,574 --> 00:39:08,377
+All eight documents became sixteen chunks, with five hundred nine characters on average.
+
+455
+00:39:08,907 --> 00:39:12,448
+And each chunk is one row in the chunks table from chapter two.
+
+456
+00:39:12,978 --> 00:39:14,002
+Exactly.
+
+457
+00:39:14,182 --> 00:39:16,060
+Which brings us to storage.
+
+458
+00:39:17,190 --> 00:39:18,982
+Where do we store the vectors?
+
+459
+00:39:19,162 --> 00:39:22,490
+Many tutorials use a separate vector database.
+
+460
+00:39:22,670 --> 00:39:27,960
+We store them directly in PostgreSQL, thanks to the pgvector extension.
+
+461
+00:39:28,140 --> 00:39:33,836
+It adds a new data type, vector, plus distance operators and special indexes.
+
+462
+00:39:34,366 --> 00:39:39,529
+Our chunks table has a column embedding of type vector seven hundred sixty-eight.
+
+463
+00:39:39,709 --> 00:39:46,429
+Writing a vector is a normal insert: the Python list is sent as text, and cast to the vector type.
+
+464
+00:39:46,609 --> 00:39:50,129
+We also store the name of the model that produced the vector.
+
+465
+00:39:50,659 --> 00:39:52,472
+Why is the model name important?
+
+466
+00:39:53,002 --> 00:39:56,821
+Because vectors from different models live in different spaces.
+
+467
+00:39:57,001 --> 00:40:06,196
+A vector from nomic embed text and a vector from Gemini cannot be compared, even if both have seven hundred sixty-eight numbers.
+
+468
+00:40:06,376 --> 00:40:10,024
+So we only ever compare vectors with the same model name.
+
+469
+00:40:10,204 --> 00:40:18,374
+In fact, our public demo uses Gemini embeddings, and our laptop version uses nomic, with exactly the same code.
+
+470
+00:40:18,904 --> 00:40:34,627
+Keeping vectors in PostgreSQL has big practical advantages: one system to back up and secure, transactions that write a document and its vectors together, normal SQL filters and joins, and cascading deletes.
+
+471
+00:40:34,807 --> 00:40:39,543
+For most applications, this is the simplest vector database there is.
+
+472
+00:40:40,673 --> 00:40:42,294
+Now the search itself.
+
+473
+00:40:42,474 --> 00:40:52,053
+Nearest-neighbour search sounds complicated, but in PostgreSQL it is one query, and this is the exact query our application runs.
+
+474
+00:40:52,583 --> 00:40:56,231
+We embed the question, and pass its vector as a parameter.
+
+475
+00:40:56,411 --> 00:41:04,582
+Then we order all chunks by their distance to the question, using the cosine distance operator, the arrow with an equals sign.
+
+476
+00:41:04,762 --> 00:41:06,468
+And we keep the top k.
+
+477
+00:41:06,648 --> 00:41:13,048
+One minus the distance gives the similarity score, which our interface shows next to every source.
+
+478
+00:41:13,578 --> 00:41:16,224
+Look at what else happens in the same statement.
+
+479
+00:41:16,404 --> 00:41:22,377
+Two joins bring in the document title and the collection name, which we need for citations.
+
+480
+00:41:22,557 --> 00:41:30,088
+The where clause makes sure we only compare vectors from the same model, and optionally restricts the search to one collection.
+
+481
+00:41:30,618 --> 00:41:35,396
+That is everything from chapter two, in one query: joins, filters, parameters.
+
+482
+00:41:35,926 --> 00:41:39,126
+Right. pgvector has three distance operators.
+
+483
+00:41:39,306 --> 00:41:42,720
+The cosine distance is the usual choice for text.
+
+484
+00:41:42,900 --> 00:41:48,660
+The Euclidean distance and the negative inner product are used for other kinds of vectors.
+
+485
+00:41:48,840 --> 00:41:55,368
+For normalised vectors, all three give the same ranking, but cosine is the clearest to explain.
+
+486
+00:41:56,498 --> 00:42:01,767
+Our query has to compute the distance between the question and every stored vector.
+
+487
+00:42:01,947 --> 00:42:04,507
+With sixteen chunks that takes no time.
+
+488
+00:42:04,687 --> 00:42:06,778
+With ten million chunks, it does.
+
+489
+00:42:06,958 --> 00:42:16,686
+The solution is an approximate nearest-neighbour index, and the most popular one is HNSW: hierarchical navigable small world.
+
+490
+00:42:17,216 --> 00:42:18,944
+The picture shows the idea.
+
+491
+00:42:19,124 --> 00:42:22,686
+HNSW builds a graph in several layers.
+
+492
+00:42:22,866 --> 00:42:27,325
+The top layer contains only a few vectors, connected by long links.
+
+493
+00:42:27,505 --> 00:42:32,540
+Each lower layer contains more vectors, and the bottom layer contains all of them.
+
+494
+00:42:32,720 --> 00:42:41,658
+A search starts at the top, jumps greedily towards the question, and then goes down one layer and repeats, with shorter and shorter steps.
+
+495
+00:42:41,838 --> 00:42:45,892
+Like using motorways first, and small streets only at the end.
+
+496
+00:42:46,422 --> 00:42:49,515
+And approximate means it can miss the true nearest neighbour?
+
+497
+00:42:50,045 --> 00:42:51,474
+Occasionally, yes.
+
+498
+00:42:51,654 --> 00:43:03,857
+That is the trade-off: with typical settings HNSW finds well over ninety-five percent of the true neighbours, but much faster, and the settings let you trade speed for recall.
+
+499
+00:43:04,037 --> 00:43:09,136
+The alternative, IVFFlat, is faster to build but a bit less accurate.
+
+500
+00:43:09,316 --> 00:43:12,324
+Creating the index is one line of SQL.
+
+501
+00:43:12,504 --> 00:43:23,746
+And just like the full-text index in chapter two, with our sixteen chunks PostgreSQL still prefers a simple scan; the index pays off with thousands of rows.
+
+502
+00:43:24,876 --> 00:43:32,044
+Vector search understands meaning, but it has a weakness of its own: exact names, product codes and numbers.
+
+503
+00:43:32,224 --> 00:43:39,243
+To an embedding model, error code four zero four and error code four zero three look almost the same.
+
+504
+00:43:39,423 --> 00:43:42,900
+Keyword search is very good at exactly these cases.
+
+505
+00:43:43,080 --> 00:43:45,022
+So the best systems use both.
+
+506
+00:43:45,202 --> 00:43:47,036
+That is called hybrid search.
+
+507
+00:43:47,566 --> 00:43:51,641
+The problem is that the two scores are on completely different scales.
+
+508
+00:43:51,821 --> 00:43:59,949
+A cosine similarity of zero point seven and a ts rank of zero point zero six can't simply be added.
+
+509
+00:44:00,129 --> 00:44:03,094
+The solution is reciprocal rank fusion.
+
+510
+00:44:03,274 --> 00:44:06,133
+We ignore the scores and use only the ranks.
+
+511
+00:44:06,313 --> 00:44:15,785
+Every passage gets one divided by sixty plus its rank in the vector list, plus one divided by sixty plus its rank in the keyword list.
+
+512
+00:44:15,965 --> 00:44:22,557
+A passage found by both methods rises to the top, and a passage found by only one still counts.
+
+513
+00:44:23,087 --> 00:44:24,132
+And the sixty?
+
+514
+00:44:24,662 --> 00:44:30,700
+It is a constant from the original paper that keeps the first places from dominating too much.
+
+515
+00:44:30,880 --> 00:44:40,416
+On the right you see that the whole fusion is again SQL: two CTEs with window functions, a full outer join, and an order by.
+
+516
+00:44:40,596 --> 00:44:43,412
+Hybrid is the default mode of our assistant.
+
+517
+00:44:44,542 --> 00:44:45,758
+Let's test it.
+
+518
+00:44:45,938 --> 00:44:53,298
+These are the same seven questions that Sudenaz used at the end of chapter two, written the way real users ask.
+
+519
+00:44:53,478 --> 00:44:56,315
+The result: keyword search found one of seven.
+
+520
+00:44:56,495 --> 00:45:06,095
+Vector search ranks the right document first for five of seven, and, more importantly, the right document is in the top three for all seven questions.
+
+521
+00:45:06,275 --> 00:45:09,987
+Hybrid search gives the same result on this small data set.
+
+522
+00:45:10,517 --> 00:45:12,608
+The two failures are instructive.
+
+523
+00:45:12,788 --> 00:45:22,516
+How do I make my queries faster lands first on the pgvector note, because it talks about making search fast; the note on indexes is second.
+
+524
+00:45:22,696 --> 00:45:30,120
+And a question about the symbol arrow equals is hard for any embedding model, because a symbol carries little meaning.
+
+525
+00:45:30,300 --> 00:45:33,926
+In both cases, the right answer is still in second place.
+
+526
+00:45:34,456 --> 00:45:38,019
+What about a question whose answer is not in the documents at all?
+
+527
+00:45:38,549 --> 00:45:40,746
+That is the most important lesson.
+
+528
+00:45:40,926 --> 00:45:45,577
+We asked who pays for a laptop repair, which our documents don't cover.
+
+529
+00:45:45,757 --> 00:45:52,904
+The nearest passage still has a similarity of zero point five nine, which is as high as some correct answers.
+
+530
+00:45:53,084 --> 00:45:55,345
+Retrieval always returns something.
+
+531
+00:45:55,525 --> 00:45:57,274
+It can't say I don't know.
+
+532
+00:45:57,454 --> 00:46:03,108
+That job belongs to the language model, and to the pipeline we design in the next chapter.
+
+533
+00:46:04,238 --> 00:46:06,008
+Let's recap chapter three.
+
+534
+00:46:06,188 --> 00:46:14,786
+Embeddings turn text into vectors, and similar meaning becomes a small angle between vectors, measured by cosine similarity.
+
+535
+00:46:15,316 --> 00:46:27,348
+We split documents into overlapping chunks, embed them together with their title, and store the vectors directly in PostgreSQL, next to the data, together with the name of the model.
+
+536
+00:46:27,528 --> 00:46:38,621
+Searching is one SQL query: order by distance, limit k, with joins and filters, and an HNSW index makes it fast on large tables.
+
+537
+00:46:38,801 --> 00:46:43,665
+Hybrid search combines keyword and vector ranks with reciprocal rank fusion.
+
+538
+00:46:44,195 --> 00:46:46,648
+And retrieval alone can't say I don't know.
+
+539
+00:46:46,828 --> 00:46:54,722
+So in chapter four we put all the pieces together and design the complete system: the database, the RAG pipeline and the API.
+
+540
+00:46:55,852 --> 00:46:56,876
+Chapter four.
+
+541
+00:46:57,056 --> 00:47:05,973
+So far we have looked at the two foundations separately: relational data and SQL in chapter two, embeddings and vector search in chapter three.
+
+542
+00:47:06,153 --> 00:47:08,500
+Now we put them together into one system.
+
+543
+00:47:09,030 --> 00:47:13,723
+In this chapter we don't read code line by line yet; that is chapter five.
+
+544
+00:47:13,903 --> 00:47:26,276
+Here we look at the design: what the system must do, which components it has, how the data is modelled, how a question flows through the system, and what the API looks like from the outside.
+
+545
+00:47:26,456 --> 00:47:32,430
+And for every important decision, we explain why we made it, and what the alternatives were.
+
+546
+00:47:33,560 --> 00:47:38,040
+Good architecture starts with requirements, not with a list of fashionable tools.
+
+547
+00:47:38,220 --> 00:47:41,740
+On the left are our functional requirements, what the system does.
+
+548
+00:47:41,920 --> 00:47:45,952
+F one: manage collections and documents through a REST API.
+
+549
+00:47:46,132 --> 00:47:49,161
+F two: split, embed and index the documents.
+
+550
+00:47:49,341 --> 00:47:52,797
+F three: search them with keyword, vector or hybrid ranking.
+
+551
+00:47:52,977 --> 00:47:56,006
+F four: answer questions with numbered citations.
+
+552
+00:47:56,186 --> 00:48:00,282
+F five: refuse honestly when the documents don't contain the answer.
+
+553
+00:48:00,462 --> 00:48:04,409
+And F six: keep a history of every question, answer and source.
+
+554
+00:48:04,939 --> 00:48:09,419
+On the right are the non-functional requirements, the qualities and limits.
+
+555
+00:48:09,599 --> 00:48:12,116
+It must be free, locally and online.
+
+556
+00:48:12,296 --> 00:48:18,334
+It must run on a normal laptop with eight gigabytes of memory, which rules out large models.
+
+557
+00:48:18,514 --> 00:48:22,290
+It must be trustworthy: every claim traceable to a passage.
+
+558
+00:48:22,470 --> 00:48:27,078
+The data must stay consistent, and the database itself should enforce that.
+
+559
+00:48:27,258 --> 00:48:32,484
+It must be testable without any AI model, so tests are fast and repeatable.
+
+560
+00:48:32,664 --> 00:48:38,168
+And it must be explainable, small enough that a student can read all of it in one afternoon.
+
+561
+00:48:38,698 --> 00:48:39,978
+Keep these in mind.
+
+562
+00:48:40,158 --> 00:48:43,273
+Every decision in this chapter traces back to one of them.
+
+563
+00:48:44,403 --> 00:48:46,920
+Here is the whole system on one slide.
+
+564
+00:48:47,100 --> 00:48:48,807
+There are four components.
+
+565
+00:48:49,337 --> 00:48:50,937
+On the left, the clients.
+
+566
+00:48:51,117 --> 00:48:55,874
+Our web interface is plain HTML, CSS and JavaScript.
+
+567
+00:48:56,054 --> 00:49:06,145
+FastAPI also generates an interactive Swagger page at slash docs, and our evaluation scripts and curl commands use the same API.
+
+568
+00:49:06,325 --> 00:49:09,120
+All of them speak HTTP and JSON.
+
+569
+00:49:09,300 --> 00:49:11,902
+None of them talks to the database directly.
+
+570
+00:49:12,432 --> 00:49:15,078
+In the middle, the FastAPI application.
+
+571
+00:49:15,258 --> 00:49:16,836
+It has two packages.
+
+572
+00:49:17,016 --> 00:49:22,371
+The routers are the REST endpoints: collections, documents, search, ask and system.
+
+573
+00:49:22,551 --> 00:49:31,127
+The rag package contains the AI logic: chunking, embeddings, retrieval, the answer step and the language model clients.
+
+574
+00:49:31,307 --> 00:49:43,979
+A few small modules handle cross-cutting concerns: one JSON format for all errors, the database connection pool, request validation, and the rate limit for the public demo.
+
+575
+00:49:44,509 --> 00:49:47,538
+On the right are the two things the application depends on.
+
+576
+00:49:47,718 --> 00:49:54,780
+PostgreSQL with pgvector stores everything: the documents, the passages, the vectors and the history.
+
+577
+00:49:54,960 --> 00:49:58,309
+And a model provider computes embeddings and writes answers.
+
+578
+00:49:58,489 --> 00:50:01,540
+Locally that is Ollama, online it is Gemini.
+
+579
+00:50:02,070 --> 00:50:06,080
+The key idea at the bottom matters: the models are stateless helpers.
+
+580
+00:50:06,260 --> 00:50:08,479
+They remember nothing between requests.
+
+581
+00:50:08,659 --> 00:50:15,294
+All state lives in PostgreSQL, which means one backup, one place to look, and one transaction model.
+
+582
+00:50:16,424 --> 00:50:20,498
+Every RAG system has two flows, and it helps a lot to keep them apart.
+
+583
+00:50:21,028 --> 00:50:23,012
+The blue flow at the top is indexing.
+
+584
+00:50:23,192 --> 00:50:25,710
+It runs when a document is added or changed.
+
+585
+00:50:25,890 --> 00:50:37,154
+We save the document, split it into chunks of at most seven hundred characters with a one-sentence overlap, embed every chunk together with the document title, and store the chunks with their vectors.
+
+586
+00:50:37,334 --> 00:50:45,163
+The last step deletes the old chunks and inserts the new ones in one transaction, so a search never sees a half-indexed document.
+
+587
+00:50:45,343 --> 00:50:48,735
+With our test data, eight documents become sixteen chunks.
+
+588
+00:50:49,265 --> 00:50:51,142
+The orange flow is answering.
+
+589
+00:50:51,322 --> 00:50:53,221
+It runs on every question.
+
+590
+00:50:53,401 --> 00:51:12,900
+We embed the question with the same model, retrieve the top four passages with the hybrid SQL query from chapter three, build a prompt with rules and numbered passages, let the chat model write an answer with citations, and finally check the citations and store everything in the history.
+
+591
+00:51:13,430 --> 00:51:14,774
+Why separate them?
+
+592
+00:51:14,954 --> 00:51:17,002
+Because they have very different costs.
+
+593
+00:51:17,182 --> 00:51:22,963
+Embedding documents is the expensive part, and it happens once, when the data is written.
+
+594
+00:51:23,143 --> 00:51:27,303
+A question needs only one small embedding and one generation.
+
+595
+00:51:27,483 --> 00:51:32,368
+On our live demo the median answer time is zero point seven seconds.
+
+596
+00:51:33,498 --> 00:51:35,568
+This is the complete data model.
+
+597
+00:51:35,748 --> 00:51:40,228
+Five tables, and every arrow is a foreign key with an explicit rule.
+
+598
+00:51:40,758 --> 00:51:42,678
+The blue tables hold the knowledge.
+
+599
+00:51:42,858 --> 00:51:46,932
+A collection, like the Lumen Labs handbook, has many documents.
+
+600
+00:51:47,112 --> 00:51:51,016
+A document has many chunks, which are the passages we search.
+
+601
+00:51:51,196 --> 00:52:04,764
+The chunks table, in orange, stores the text of the passage, its position, the embedding as a vector of seven hundred sixty-eight numbers, the name of the model that produced it, and a full-text search column.
+
+602
+00:52:04,944 --> 00:52:08,614
+So keyword search and vector search work on the same rows.
+
+603
+00:52:09,144 --> 00:52:11,064
+The violet tables are the history.
+
+604
+00:52:11,244 --> 00:52:16,598
+Every question is stored with its answer, whether it was a refusal, the model and the latency.
+
+605
+00:52:16,778 --> 00:52:20,746
+And question sources is a junction table between questions and chunks.
+
+606
+00:52:20,926 --> 00:52:29,993
+It is a many-to-many relationship, with extra columns: the rank of the passage in the prompt, its scores, and whether the model actually cited it.
+
+607
+00:52:30,523 --> 00:52:35,515
+The colours of the arrows show what happens on delete, and these rules are design decisions.
+
+608
+00:52:35,695 --> 00:52:43,119
+Red is restrict: you cannot delete a collection that still has documents; the API answers four-oh-nine conflict.
+
+609
+00:52:43,299 --> 00:52:50,275
+Orange is cascade: deleting a document deletes its chunks, because a chunk without its document is meaningless.
+
+610
+00:52:50,455 --> 00:52:57,410
+And violet is set null: when a document is re-indexed, its old chunks disappear, but the history must survive.
+
+611
+00:52:57,590 --> 00:53:01,728
+That is why question sources also copies the title and the excerpt.
+
+612
+00:53:01,908 --> 00:53:04,810
+An answer from last week can still show its sources.
+
+613
+00:53:05,940 --> 00:53:15,326
+Our most important design decision: we store the vectors inside PostgreSQL, using pgvector, instead of using a separate vector database.
+
+614
+00:53:15,506 --> 00:53:19,261
+Many RAG tutorials start with a dedicated vector database.
+
+615
+00:53:19,441 --> 00:53:20,806
+Let's compare honestly.
+
+616
+00:53:21,336 --> 00:53:22,680
+First, transactions.
+
+617
+00:53:22,860 --> 00:53:26,082
+When a document changes, its chunks must change with it.
+
+618
+00:53:26,262 --> 00:53:28,864
+In one database, that is one transaction.
+
+619
+00:53:29,044 --> 00:53:33,119
+With two systems, a crash between the two writes leaves them disagreeing.
+
+620
+00:53:33,299 --> 00:53:34,963
+Second, joins and filters.
+
+621
+00:53:35,143 --> 00:53:41,948
+Our search query joins chunks with documents and collections and filters by collection in the same statement.
+
+622
+00:53:42,128 --> 00:53:48,102
+With a separate store you search there, then fetch the rest from the database, and join in application code.
+
+623
+00:53:48,632 --> 00:53:53,517
+Third, operations: one service, one backup, one set of credentials.
+
+624
+00:53:53,697 --> 00:54:00,353
+Fourth, cost: every free PostgreSQL host, like Supabase, already offers pgvector.
+
+625
+00:54:00,533 --> 00:54:08,789
+And the honest last row: a specialised vector database scales further, to billions of vectors, with features like sharding.
+
+626
+00:54:09,319 --> 00:54:10,812
+So when would we switch?
+
+627
+00:54:10,992 --> 00:54:15,131
+With hundreds of millions of vectors or very high query rates.
+
+628
+00:54:15,311 --> 00:54:21,903
+For a document assistant of a team or a company, one PostgreSQL is enough and much simpler.
+
+629
+00:54:22,083 --> 00:54:29,528
+That is the general rule at the bottom: choose the simplest architecture that meets the requirements, and then measure.
+
+630
+00:54:30,658 --> 00:54:34,541
+The second decision: the database protects its own rules.
+
+631
+00:54:34,721 --> 00:54:38,369
+On the left is a shortened version of our documents table.
+
+632
+00:54:38,899 --> 00:54:43,400
+Every column has a type, NOT NULL where needed, and CHECK constraints.
+
+633
+00:54:43,580 --> 00:54:50,898
+A title must have between one and two hundred characters after trimming spaces, and the content has an upper limit.
+
+634
+00:54:51,078 --> 00:55:01,126
+A unique constraint on collection and title prevents two documents with the same title in one collection; the API turns that into a four-oh-nine.
+
+635
+00:55:01,656 --> 00:55:03,832
+The search column is generated.
+
+636
+00:55:04,012 --> 00:55:13,782
+PostgreSQL computes the full-text vector from the title and the content, with the title weighted higher, and keeps it up to date on every change.
+
+637
+00:55:13,962 --> 00:55:15,925
+Nobody can forget to update it.
+
+638
+00:55:16,105 --> 00:55:22,846
+In the same spirit, a small trigger sets updated at on every update, so it does not depend on the client.
+
+639
+00:55:23,376 --> 00:55:26,022
+Doesn't the API validate the input already?
+
+640
+00:55:26,552 --> 00:55:29,218
+It does, and it gives friendly error messages.
+
+641
+00:55:29,398 --> 00:55:31,894
+But the API is only one client.
+
+642
+00:55:32,074 --> 00:55:36,917
+A script or a future admin tool might write directly to the database.
+
+643
+00:55:37,097 --> 00:55:40,020
+With constraints, the rules hold for everyone.
+
+644
+00:55:40,200 --> 00:55:47,602
+And the whole schema script is idempotent: create if not exists everywhere, so running it twice changes nothing.
+
+645
+00:55:47,782 --> 00:55:51,068
+That is what our hosted demo does on every start.
+
+646
+00:55:52,198 --> 00:55:57,211
+Indexing looks simple, but four small decisions here have a big effect on answer quality.
+
+647
+00:55:57,741 --> 00:55:59,064
+One: the chunk size.
+
+648
+00:55:59,244 --> 00:56:01,334
+We use at most seven hundred characters.
+
+649
+00:56:01,514 --> 00:56:07,253
+Smaller chunks are more precise and easier to quote, but too small, and a rule gets cut in half.
+
+650
+00:56:07,433 --> 00:56:12,532
+We split at paragraphs first, and at sentence boundaries only when a paragraph is too long.
+
+651
+00:56:12,712 --> 00:56:13,864
+Two: overlap.
+
+652
+00:56:14,044 --> 00:56:20,273
+Every chunk starts with the last sentence of the previous chunk, so a fact that sits on a boundary is still found.
+
+653
+00:56:20,803 --> 00:56:24,216
+Three: the title is embedded together with every chunk.
+
+654
+00:56:24,396 --> 00:56:29,580
+A passage like "carry-over is limited to five days" doesn't say what it is about.
+
+655
+00:56:29,760 --> 00:56:35,499
+With the title, Vacation and Leave, in front of it, its vector lands in the right neighbourhood.
+
+656
+00:56:35,679 --> 00:56:38,495
+Four: we store the model name with every chunk.
+
+657
+00:56:38,675 --> 00:56:43,731
+Vectors from different models live in different spaces and must never be compared.
+
+658
+00:56:43,911 --> 00:56:51,762
+If you switch from Ollama to Gemini, the application finds every chunk with a different model name and re-indexes it.
+
+659
+00:56:51,942 --> 00:56:55,803
+On the hosted demo, that happens automatically at start-up.
+
+660
+00:56:56,333 --> 00:56:57,954
+And when does indexing happen?
+
+661
+00:56:58,134 --> 00:57:02,742
+When a title or the content changes, the stale chunks are deleted immediately.
+
+662
+00:57:02,922 --> 00:57:05,248
+Indexing itself is an explicit call.
+
+663
+00:57:05,428 --> 00:57:09,929
+That keeps saving fast, and if the model is unavailable, editing still works.
+
+664
+00:57:10,109 --> 00:57:14,248
+The key idea: retrieval quality is decided at indexing time.
+
+665
+00:57:14,428 --> 00:57:16,604
+A clever prompt can't fix a bad chunk.
+
+666
+00:57:17,734 --> 00:57:20,486
+Let's follow one question through the system.
+
+667
+00:57:20,666 --> 00:57:24,676
+This is a sequence diagram: time goes from top to bottom.
+
+668
+00:57:25,206 --> 00:57:33,633
+The web interface sends a POST request to slash api slash ask, with the question, k equals four and the hybrid mode.
+
+669
+00:57:33,813 --> 00:57:41,002
+The ask function first calls the embedder, which turns the question into a vector of seven hundred sixty-eight numbers.
+
+670
+00:57:41,182 --> 00:57:50,228
+Then it sends the hybrid SQL query to PostgreSQL and gets back four passages, with their document titles and scores.
+
+671
+00:57:50,758 --> 00:57:52,315
+Now the chat model.
+
+672
+00:57:52,495 --> 00:58:02,436
+The application sends the system rules and the four numbered passages, and the model writes an answer, for example twenty-six days, citation one.
+
+673
+00:58:02,966 --> 00:58:05,270
+Then comes a step that many tutorials skip.
+
+674
+00:58:05,450 --> 00:58:06,965
+Our code checks the answer.
+
+675
+00:58:07,145 --> 00:58:11,646
+It keeps only citation numbers that really exist, and it detects a refusal.
+
+676
+00:58:11,826 --> 00:58:23,261
+Only then does it write the question and all four sources into the history, in one transaction, and returns status two-oh-one created, with a location header that points to the stored question.
+
+677
+00:58:23,791 --> 00:58:31,322
+So one question costs two model calls and three SQL statements: the search, and two inserts in one transaction.
+
+678
+00:58:31,502 --> 00:58:36,899
+Knowing this is useful: if an answer is slow, you know exactly which three places to measure.
+
+679
+00:58:38,029 --> 00:58:43,277
+The prompt is part of the architecture, so we designed it as carefully as the database schema.
+
+680
+00:58:43,457 --> 00:58:46,038
+At the top left is our exact system prompt.
+
+681
+00:58:46,218 --> 00:58:47,413
+It has four rules.
+
+682
+00:58:47,943 --> 00:58:52,828
+Rule one is grounding: use only the numbered passages, never outside knowledge.
+
+683
+00:58:53,008 --> 00:58:58,982
+Rule two is traceability: after every sentence, cite the passage number in square brackets.
+
+684
+00:58:59,162 --> 00:59:08,804
+Rule three is the honest refusal: if the passages don't contain the answer, reply with exactly one fixed sentence, I don't know based on the documents.
+
+685
+00:59:08,984 --> 00:59:14,744
+Rule four keeps answers short and asks the model to quote numbers and limits exactly as written.
+
+686
+00:59:15,274 --> 00:59:17,173
+Below it is the user message.
+
+687
+00:59:17,353 --> 00:59:22,473
+Every passage gets a number and its document title, followed by the question.
+
+688
+00:59:22,653 --> 00:59:32,658
+The numbers in the prompt are the same numbers we store as the rank in question sources, so a citation one in the answer points to exactly one stored row.
+
+689
+00:59:33,188 --> 00:59:38,159
+Notice that rules two and three are designed for the code, not only for the model.
+
+690
+00:59:38,339 --> 00:59:46,040
+Square bracket numbers are easy to find with a regular expression, and an exact refusal sentence is easy to detect.
+
+691
+00:59:46,220 --> 00:59:53,004
+That is the key idea: treat the prompt as an interface, and choose an output format your code can check.
+
+692
+00:59:53,184 --> 01:00:05,984
+We also use a low temperature, zero point one, for both Ollama and Gemini, so the same question gives nearly the same answer every time, which makes evaluation meaningful.
+
+693
+01:00:07,114 --> 01:00:12,874
+The language model is the least predictable part of the system, so the code around it is strict.
+
+694
+01:00:13,054 --> 01:00:18,302
+This table lists the situations we handle after, or instead of, generation.
+
+695
+01:00:18,832 --> 01:00:25,723
+If the search finds no passage at all, for example because nothing is indexed yet, we don't call the model.
+
+696
+01:00:25,903 --> 01:00:28,058
+We return the refusal directly.
+
+697
+01:00:28,238 --> 01:00:36,792
+If the answer starts with I don't know, but then the model continues with "however" and a guess, we cut it down to the exact refusal.
+
+698
+01:00:36,972 --> 01:00:42,882
+If the model cites passage seven when it only received four, that citation is dropped.
+
+699
+01:00:43,062 --> 01:00:51,275
+A passage that was given but never cited is still stored, with cited set to false, which is useful for evaluation later.
+
+700
+01:00:51,455 --> 01:00:59,967
+And if the model provider is busy, we try the next model in a fallback chain, and only then return a clear five-oh-three error.
+
+701
+01:01:00,497 --> 01:01:02,716
+These checks don't make the model perfect.
+
+702
+01:01:02,896 --> 01:01:06,885
+In his browser test on the live demo, Salih found a nice example.
+
+703
+01:01:07,065 --> 01:01:11,140
+The answer about the hotel limit said, "since Warsaw is a capital city".
+
+704
+01:01:11,320 --> 01:01:18,104
+That is true, and the answer was correct and cited, but the expense document never says that Warsaw is a capital.
+
+705
+01:01:18,284 --> 01:01:21,526
+The model added a small reasoning step from its own knowledge.
+
+706
+01:01:22,056 --> 01:01:25,896
+The rule we follow: validate model output like user input.
+
+707
+01:01:26,076 --> 01:01:28,828
+Check it, normalise it, and record what happened.
+
+708
+01:01:29,008 --> 01:01:32,102
+In chapter seven we show how we measure such cases.
+
+709
+01:01:33,232 --> 01:01:35,898
+Now the outside view: the API contract.
+
+710
+01:01:36,078 --> 01:01:39,278
+These are all twenty-one endpoints, grouped by resource.
+
+711
+01:01:39,458 --> 01:01:43,704
+The URLs contain nouns, and the HTTP method is the verb.
+
+712
+01:01:44,234 --> 01:01:46,516
+Collections and documents have full CRUD.
+
+713
+01:01:46,696 --> 01:01:54,696
+Get lists or reads, post creates, put replaces a whole document, patch changes only the fields you send, and delete removes it.
+
+714
+01:01:54,876 --> 01:02:00,466
+The document list supports paging, a full-text filter with q, and a filter by collection.
+
+715
+01:02:00,996 --> 01:02:07,054
+Indexing has two endpoints: one document, or all documents that still need indexing.
+
+716
+01:02:07,234 --> 01:02:13,186
+Get chunks shows exactly the passages the model will see, which is very useful for debugging.
+
+717
+01:02:13,366 --> 01:02:19,766
+Search exposes the three retrieval modes, so you can compare them, as we did in chapter three.
+
+718
+01:02:20,296 --> 01:02:23,454
+An interesting design choice is post slash ask.
+
+719
+01:02:23,634 --> 01:02:29,351
+Asking a question creates a new resource: a stored question with its answer and sources.
+
+720
+01:02:29,531 --> 01:02:36,443
+So it returns two-oh-one created, with a location header, and you can read it later under slash questions.
+
+721
+01:02:36,623 --> 01:02:44,687
+Finally, health and stats show the database and pgvector versions, the active models, and how many chunks are indexed.
+
+722
+01:02:45,217 --> 01:02:53,238
+And because FastAPI generates the documentation from the code, the Swagger page at slash docs is always in sync with this table.
+
+723
+01:02:54,368 --> 01:02:56,651
+Errors are part of the contract too.
+
+724
+01:02:56,831 --> 01:03:11,018
+Every error of our API, whatever caused it, has the same JSON shape: an error object with the HTTP status, a stable machine-readable code, a message for people, and a details list.
+
+725
+01:03:11,198 --> 01:03:15,443
+For a validation error, details says which field is wrong and why.
+
+726
+01:03:15,623 --> 01:03:17,394
+Here, an empty title.
+
+727
+01:03:17,924 --> 01:03:19,652
+This matters for clients.
+
+728
+01:03:19,832 --> 01:03:29,666
+Our web interface has exactly one function that turns any error into a message on the screen, and the evaluation script handles errors the same way.
+
+729
+01:03:30,196 --> 01:03:33,226
+The table on the right shows the status codes we use.
+
+730
+01:03:33,406 --> 01:03:38,504
+Two-oh-one created and two-oh-four no content for successful creates and deletes.
+
+731
+01:03:38,684 --> 01:03:52,103
+Four hundred for invalid input, four-oh-four when something doesn't exist, four-oh-nine for conflicts, four-twenty-nine when the public demo's rate limit is reached, and five-oh-three when the model provider is unavailable.
+
+732
+01:03:52,633 --> 01:03:55,449
+Notice the connection to the database decisions.
+
+733
+01:03:55,629 --> 01:04:05,357
+When PostgreSQL rejects a row because of a unique constraint or a foreign key, the error handler translates that into a four-oh-nine with a clear message.
+
+734
+01:04:05,537 --> 01:04:07,948
+A CHECK violation becomes a four hundred.
+
+735
+01:04:08,128 --> 01:04:13,738
+The client never sees a stack trace or a line of SQL, which is also a security measure.
+
+736
+01:04:14,868 --> 01:04:16,959
+The next decision is about the models.
+
+737
+01:04:17,139 --> 01:04:21,512
+The rest of the pipeline never talks to Ollama or Gemini directly.
+
+738
+01:04:21,692 --> 01:04:25,660
+It depends on two small interfaces, written as Python protocols.
+
+739
+01:04:25,840 --> 01:04:28,870
+An embedder has embed documents and embed query.
+
+740
+01:04:29,050 --> 01:04:35,236
+A language model has one method, generate, which takes the system rules and the prompt and returns text.
+
+741
+01:04:35,766 --> 01:04:37,772
+There are three implementations of each.
+
+742
+01:04:37,952 --> 01:04:42,709
+Ollama runs locally, free and private; that is what we use for development.
+
+743
+01:04:42,889 --> 01:04:50,953
+Gemini is hosted, with a free tier; that is what the public demo uses, with two fallback models in case the first one is busy.
+
+744
+01:04:51,133 --> 01:04:55,485
+And the fake implementation is deterministic and needs no network at all.
+
+745
+01:04:56,015 --> 01:05:03,332
+The fake models are the reason our thirty-seven tests run in a few seconds, without any AI model installed.
+
+746
+01:05:03,512 --> 01:05:11,726
+The fake embedder computes vectors from a hash of the words, and the fake chat model builds its answer from the passages it receives.
+
+747
+01:05:11,906 --> 01:05:19,863
+So the tests check our code, the SQL, the API and the citation logic, not the mood of a language model.
+
+748
+01:05:20,393 --> 01:05:25,364
+Which implementation is used is decided by two environment variables.
+
+749
+01:05:25,544 --> 01:05:30,365
+No code changes between the laptop, the tests and the public deployment.
+
+750
+01:05:30,545 --> 01:05:37,350
+That is the key idea: depending on an interface makes the system testable, portable and cheap to change.
+
+751
+01:05:38,480 --> 01:05:44,539
+The last architecture slide shows that the same code runs in two very different environments.
+
+752
+01:05:44,719 --> 01:05:46,916
+Only configuration changes.
+
+753
+01:05:47,446 --> 01:05:49,046
+On the left, your laptop.
+
+754
+01:05:49,226 --> 01:05:51,488
+Uvicorn runs the application.
+
+755
+01:05:51,668 --> 01:06:02,612
+A small Python package called pgserver starts PostgreSQL sixteen with pgvector automatically, and Ollama runs the two models locally.
+
+756
+01:06:02,792 --> 01:06:07,357
+You load the test data with the init script and index it with one request.
+
+757
+01:06:07,537 --> 01:06:09,286
+Nothing leaves your computer.
+
+758
+01:06:09,816 --> 01:06:13,187
+On the right is the public demo that you can open right now.
+
+759
+01:06:13,367 --> 01:06:18,274
+The same code is built into a Docker image and runs on Render's free web service.
+
+760
+01:06:18,454 --> 01:06:27,158
+The database is a free Supabase project with PostgreSQL seventeen and pgvector, and the models come from the free tier of Gemini.
+
+761
+01:06:27,338 --> 01:06:34,634
+With AUTO INIT set to one, the application creates the schema, loads the test data and indexes it on its first start.
+
+762
+01:06:34,814 --> 01:06:41,960
+The database password and the API key exist only in Render's environment settings, never in the repository.
+
+763
+01:06:42,490 --> 01:06:52,176
+Because the demo is public, we added two small guards: at most twenty write or AI requests per minute per IP address, and at most one hundred documents.
+
+764
+01:06:52,356 --> 01:06:59,652
+This style, configuration in the environment and one build artifact everywhere, is known as the twelve-factor approach.
+
+765
+01:06:59,832 --> 01:07:02,541
+We will deploy it step by step in chapter seven.
+
+766
+01:07:03,671 --> 01:07:07,852
+No design is free of compromises, so let's be explicit about ours.
+
+767
+01:07:08,382 --> 01:07:11,049
+We use plain SQL and no ORM.
+
+768
+01:07:11,229 --> 01:07:16,072
+You see every query, and since SQL is half of our topic, that was important.
+
+769
+01:07:16,252 --> 01:07:18,812
+The price is a bit more code for simple CRUD.
+
+770
+01:07:18,992 --> 01:07:21,360
+We use no RAG framework like LangChain.
+
+771
+01:07:21,540 --> 01:07:25,550
+Every step of the pipeline is a short function you can read and test.
+
+772
+01:07:25,730 --> 01:07:28,184
+The price is fewer ready-made integrations.
+
+773
+01:07:28,364 --> 01:07:35,638
+Indexing is synchronous: simple, no queue and no background worker, but a very large upload blocks one request.
+
+774
+01:07:35,818 --> 01:07:38,784
+For thousands of documents, we would add a job queue.
+
+775
+01:07:39,314 --> 01:07:42,684
+The local model has only three billion parameters.
+
+776
+01:07:42,864 --> 01:07:53,787
+It runs on eight gigabytes of memory and costs nothing, but it reasons less well than large hosted models, which is one reason the public demo uses Gemini.
+
+777
+01:07:53,967 --> 01:08:03,119
+There are no user accounts, which keeps the demo open for our lecturer, but real use would need authentication and separate data per user.
+
+778
+01:08:03,299 --> 01:08:12,344
+And the rate limit lives in memory: no extra service, but it resets when the application restarts, and it works for one instance only.
+
+779
+01:08:12,874 --> 01:08:15,178
+The point is not to avoid trade-offs.
+
+780
+01:08:15,358 --> 01:08:16,681
+That's impossible.
+
+781
+01:08:16,861 --> 01:08:25,309
+Good design means making them consciously and writing them down, so the next developer knows what to change when the requirements change.
+
+782
+01:08:26,439 --> 01:08:28,252
+Let's recap chapter four.
+
+783
+01:08:28,432 --> 01:08:37,051
+We started from requirements: free, runs on a normal laptop, trustworthy answers, consistent data, testable and explainable.
+
+784
+01:08:37,231 --> 01:08:39,450
+Every decision traced back to them.
+
+785
+01:08:39,979 --> 01:08:52,182
+We keep data, vectors and history in one PostgreSQL database with five tables, and every relationship has an explicit delete rule: restrict, cascade or set null.
+
+786
+01:08:52,362 --> 01:09:01,770
+The system has two flows: indexing happens once, when data is written, and answering retrieves, prompts, checks and stores on every question.
+
+787
+01:09:02,300 --> 01:09:16,807
+And we designed contracts everywhere: REST resources with clear status codes, one error format, a prompt whose output our code can check, and model interfaces that let us switch between Ollama, Gemini and fake models for tests.
+
+788
+01:09:17,337 --> 01:09:19,833
+Now we know what the system looks like and why.
+
+789
+01:09:20,013 --> 01:09:24,408
+In chapter five, we open the source code and walk through it, file by file.
+
+790
+01:09:25,537 --> 01:09:27,799
+Chapter five: the code walkthrough.
+
+791
+01:09:27,979 --> 01:09:30,795
+In chapter four we designed the system.
+
+792
+01:09:30,975 --> 01:09:46,015
+Now we open the repository and read the real source code, in the order a request travels through it: start-up, database access, validation, the routers, the RAG modules, the web interface and finally the tests.
+
+793
+01:09:46,545 --> 01:09:51,238
+Every snippet on these slides is copied from our repository, sometimes shortened.
+
+794
+01:09:51,418 --> 01:09:54,362
+If you have cloned it, open the files next to the video.
+
+795
+01:09:54,542 --> 01:09:59,897
+And because the lecturer may ask any of us to explain or change this code, we will both walk through it.
+
+796
+01:10:01,027 --> 01:10:03,331
+Let's start with a tour of the repository.
+
+797
+01:10:03,511 --> 01:10:07,074
+The application lives in examples slash document assistant.
+
+798
+01:10:07,254 --> 01:10:09,558
+The app folder contains the Python code.
+
+799
+01:10:09,738 --> 01:10:12,063
+Main dot py creates the application.
+
+800
+01:10:12,243 --> 01:10:21,054
+Db, schemas, errors and hosting are small modules for the database pool, the request models, the error format and the public-demo features.
+
+801
+01:10:21,584 --> 01:10:24,506
+The folders mirror the architecture from chapter four.
+
+802
+01:10:24,686 --> 01:10:28,014
+Routers is the REST API, one file per resource.
+
+803
+01:10:28,194 --> 01:10:35,000
+Rag is the AI pipeline: chunking, embeddings, retrieval, the answer step and the language model clients.
+
+804
+01:10:35,180 --> 01:10:36,801
+Static is the web interface.
+
+805
+01:10:36,981 --> 01:10:42,634
+The sql folder holds the schema, the test data and the practical queries from chapter two.
+
+806
+01:10:42,814 --> 01:10:50,964
+Scripts contains the command-line tools, tests has thirty-seven automated tests, and eval holds our twenty evaluation questions.
+
+807
+01:10:51,494 --> 01:11:05,318
+On the right you see how small it is: about four hundred fifty lines for the routers, five hundred for the RAG pipeline, four hundred forty for the core modules, and four hundred fifty lines of JavaScript.
+
+808
+01:11:05,498 --> 01:11:06,799
+That's on purpose.
+
+809
+01:11:06,979 --> 01:11:11,331
+Remember the requirement: explainable, readable in one afternoon.
+
+810
+01:11:12,461 --> 01:11:17,240
+Every request starts here, in main dot py, so this is our first file.
+
+811
+01:11:17,420 --> 01:11:33,185
+Instead of creating the application at import time with global variables, we use an application factory: a function called create app, which takes three optional parameters, the database URL, the embedder and the language model.
+
+812
+01:11:33,715 --> 01:11:35,870
+Inside is a lifespan function.
+
+813
+01:11:36,050 --> 01:11:51,132
+Everything before the yield runs once at start-up: we resolve the database URL, open the connection pool, create the embedder and the language model from environment variables, and run the auto-init for the hosted demo.
+
+814
+01:11:51,312 --> 01:11:55,707
+Everything after the yield runs at shutdown, where we close the pool.
+
+815
+01:11:55,887 --> 01:12:00,431
+These objects are stored on app dot state, not in global variables.
+
+816
+01:12:00,961 --> 01:12:02,113
+Why does that matter?
+
+817
+01:12:02,643 --> 01:12:04,115
+Because of the parameters.
+
+818
+01:12:04,295 --> 01:12:09,970
+In production, they are empty, and the real providers are created from the environment.
+
+819
+01:12:10,150 --> 01:12:14,672
+In the tests, we call create app with a test database and the fake models.
+
+820
+01:12:14,852 --> 01:12:16,964
+Same code, different dependencies.
+
+821
+01:12:17,144 --> 01:12:26,616
+Then we install the error handlers and the middleware, include the five routers, and at the bottom, one module-level app object for uvicorn.
+
+822
+01:12:26,796 --> 01:12:31,980
+The key idea: a factory with parameters is what makes the application testable.
+
+823
+01:12:33,110 --> 01:12:35,649
+Now the database layer, which I'll explain.
+
+824
+01:12:35,829 --> 01:12:41,461
+We use psycopg three, the standard PostgreSQL driver for Python, without an ORM.
+
+825
+01:12:41,991 --> 01:12:48,903
+Opening a new database connection takes time, often ten to fifty milliseconds, especially over the internet.
+
+826
+01:12:49,083 --> 01:12:53,499
+So we keep a connection pool with one to five open connections and reuse them.
+
+827
+01:12:53,679 --> 01:12:55,279
+Two options are important.
+
+828
+01:12:55,459 --> 01:13:04,803
+Dict row returns every row as a Python dictionary, with the column names as keys, so FastAPI can turn query results into JSON directly.
+
+829
+01:13:04,983 --> 01:13:08,908
+And prepare threshold none disables server-side prepared statements.
+
+830
+01:13:09,088 --> 01:13:13,099
+We needed that for Supabase, whose connection pooler does not support them.
+
+831
+01:13:13,629 --> 01:13:15,848
+And how does a request get a connection?
+
+832
+01:13:16,378 --> 01:13:20,004
+Through a FastAPI dependency with yield, shown at the bottom.
+
+833
+01:13:20,184 --> 01:13:27,608
+Every endpoint that declares db equals Depends conn gets a connection from the pool for the duration of the request.
+
+834
+01:13:27,788 --> 01:13:33,826
+When the block ends normally, the transaction is committed; if an exception is raised, it is rolled back.
+
+835
+01:13:34,006 --> 01:13:39,232
+So each request is one transaction: either everything it wrote is saved, or nothing.
+
+836
+01:13:39,412 --> 01:13:47,839
+And if no database URL is set, the pgserver package starts a local PostgreSQL with pgvector automatically.
+
+837
+01:13:48,969 --> 01:13:54,665
+Before a request reaches our SQL, FastAPI validates it with Pydantic models.
+
+838
+01:13:54,845 --> 01:13:58,237
+This file is our API contract written as Python types.
+
+839
+01:13:58,767 --> 01:14:01,156
+At the top we define reusable types.
+
+840
+01:14:01,336 --> 01:14:07,011
+A title is a string, whitespace is stripped, and it must have between one and two hundred characters.
+
+841
+01:14:07,191 --> 01:14:09,644
+Content may have up to two hundred thousand.
+
+842
+01:14:09,824 --> 01:14:12,299
+The Strict base class forbids extra fields.
+
+843
+01:14:12,479 --> 01:14:18,943
+If a client sends a field we don't know, like colour, it gets a four hundred instead of having it silently ignored.
+
+844
+01:14:19,123 --> 01:14:21,555
+That catches typos in client code early.
+
+845
+01:14:22,085 --> 01:14:27,653
+Document create is used for POST and PUT, so every field is required, except the source.
+
+846
+01:14:27,833 --> 01:14:33,678
+Document update is for PATCH, where every field is optional and only the fields that are sent change.
+
+847
+01:14:34,208 --> 01:14:38,539
+And the table on the right shows real responses from our API.
+
+848
+01:14:38,719 --> 01:14:43,668
+A title of only spaces is empty after stripping, so it is rejected.
+
+849
+01:14:43,848 --> 01:14:47,347
+A collection ID of zero fails greater than zero.
+
+850
+01:14:47,527 --> 01:14:53,906
+An unknown field is rejected, and asking with k equals ninety-nine fails the limit of eight.
+
+851
+01:14:54,436 --> 01:14:59,428
+The same limits exist as CHECK constraints in the database, as we saw in chapter four.
+
+852
+01:14:59,608 --> 01:15:04,237
+The API gives a friendly explanation, and the database guarantees the rule.
+
+853
+01:15:04,417 --> 01:15:12,737
+The key idea: declare the rules once as types, and FastAPI validates, documents them in Swagger, and converts the data for you.
+
+854
+01:15:13,867 --> 01:15:17,622
+Let's read a complete write endpoint: creating a document.
+
+855
+01:15:17,802 --> 01:15:26,548
+The decorator says: a POST on the collection URL, the response follows the document model, and success returns two-oh-one.
+
+856
+01:15:27,078 --> 01:15:34,140
+The body parameter has the type document create, so when our function runs, the input is already validated.
+
+857
+01:15:34,320 --> 01:15:46,458
+First, check references makes two friendly checks: does the collection exist, otherwise four hundred, and is the title already used in this collection, otherwise four-oh-nine conflict.
+
+858
+01:15:46,638 --> 01:15:52,398
+The database would reject both cases too, but this way the user gets a precise message.
+
+859
+01:15:52,928 --> 01:15:54,187
+Then the insert.
+
+860
+01:15:54,367 --> 01:15:56,586
+Notice the percent s placeholders.
+
+861
+01:15:56,766 --> 01:16:05,939
+The values are sent separately from the SQL text, so a title containing quotes or SQL code can never change the query.
+
+862
+01:16:06,119 --> 01:16:08,999
+That is how we prevent SQL injection.
+
+863
+01:16:09,179 --> 01:16:16,048
+Returning id gives us the generated primary key in the same statement, so we don't need a second query.
+
+864
+01:16:16,578 --> 01:16:31,085
+And at the end, the HTTP details: commit, set the location header to the URL of the new document, and return the document, read back with the same query as get by ID, so the response always has the same shape.
+
+865
+01:16:31,265 --> 01:16:35,126
+Validate, check, one SQL statement, a precise status code.
+
+866
+01:16:35,306 --> 01:16:36,949
+That is a good write endpoint.
+
+867
+01:16:38,079 --> 01:16:40,554
+Now a read endpoint with optional filters.
+
+868
+01:16:40,734 --> 01:16:47,219
+The document list can be filtered by collection, searched by keywords with q, and paged with limit and offset.
+
+869
+01:16:47,399 --> 01:16:51,047
+The filters are optional, so the where clause is built dynamically.
+
+870
+01:16:51,577 --> 01:16:52,814
+Look closely at how.
+
+871
+01:16:52,994 --> 01:16:54,722
+We collect conditions in a list.
+
+872
+01:16:54,902 --> 01:17:01,814
+If a collection ID is given, we append the condition with a named parameter, percent open bracket collection ID.
+
+873
+01:17:01,994 --> 01:17:08,714
+If q is given, we append the full-text condition from chapter two, and order by ts rank instead of by date.
+
+874
+01:17:08,894 --> 01:17:11,348
+Every value goes into the params dictionary.
+
+875
+01:17:11,878 --> 01:17:14,736
+But there is an f-string building the SQL.
+
+876
+01:17:14,916 --> 01:17:17,967
+Isn't that exactly the SQL injection risk?
+
+877
+01:17:18,497 --> 01:17:21,590
+Good question, and the lecturer might ask exactly that.
+
+878
+01:17:21,770 --> 01:17:27,701
+The f-string only inserts fixed fragments that we wrote ourselves: the where conditions and the order clause.
+
+879
+01:17:27,881 --> 01:17:30,740
+No user input is ever inserted into the string.
+
+880
+01:17:30,920 --> 01:17:34,418
+Every user value is passed separately as a named parameter.
+
+881
+01:17:34,598 --> 01:17:40,614
+That is the rule: build SQL from trusted fragments, pass every user value as a parameter.
+
+882
+01:17:41,144 --> 01:17:44,408
+The second detail is count star over, an empty window.
+
+883
+01:17:44,588 --> 01:17:49,559
+It returns the total number of matching rows on every row, computed before the limit.
+
+884
+01:17:49,739 --> 01:17:54,112
+So one query gives us both the page and the total for the paging controls.
+
+885
+01:17:55,242 --> 01:18:01,152
+PATCH is the most interesting CRUD endpoint, because it changes only the fields that were sent.
+
+886
+01:18:01,332 --> 01:18:05,641
+Model dump with exclude unset gives us exactly those fields.
+
+887
+01:18:05,821 --> 01:18:09,064
+If the client sent nothing, we answer four hundred.
+
+888
+01:18:09,594 --> 01:18:19,279
+Then we load the current document, which raises four-oh-four if it doesn't exist, and run the same reference checks with the new or the current values.
+
+889
+01:18:19,459 --> 01:18:26,072
+Now the update statement is built from the changed columns: title equals percent title, and so on.
+
+890
+01:18:26,602 --> 01:18:30,080
+Here column names are inserted into the SQL string.
+
+891
+01:18:30,260 --> 01:18:31,284
+Is that safe?
+
+892
+01:18:31,814 --> 01:18:33,712
+Yes, and it's worth explaining.
+
+893
+01:18:33,892 --> 01:18:39,226
+The column names come from the keys of the validated model, not from the raw request.
+
+894
+01:18:39,406 --> 01:18:45,806
+Because of extra equals forbid, the only possible keys are the four fields of document update.
+
+895
+01:18:45,986 --> 01:18:50,338
+A client can't send a key like "title equals one, drop table".
+
+896
+01:18:50,518 --> 01:18:54,315
+It would be rejected with a four hundred before this code runs.
+
+897
+01:18:54,495 --> 01:18:57,247
+The values themselves are again parameters.
+
+898
+01:18:57,777 --> 01:19:00,273
+The last part connects to chapter four.
+
+899
+01:19:00,453 --> 01:19:11,290
+If the title or the content changed, the old chunks and their vectors no longer describe the document, so we delete them, in the same transaction as the update.
+
+900
+01:19:11,470 --> 01:19:15,737
+When data changes, everything derived from it must change with it.
+
+901
+01:19:16,867 --> 01:19:23,267
+In the endpoints we saw raise ApiError several times, but never a JSON response for an error.
+
+902
+01:19:23,447 --> 01:19:27,522
+That is because all formatting happens in one place, the errors module.
+
+903
+01:19:28,052 --> 01:19:34,281
+Api error is our own small exception class, with a status, a code, a message and details.
+
+904
+01:19:34,461 --> 01:19:38,130
+The install function registers exception handlers on the app.
+
+905
+01:19:38,310 --> 01:19:46,225
+When any endpoint raises an api error, the first handler turns it into our standard JSON body with the right status code.
+
+906
+01:19:46,755 --> 01:19:49,635
+The second handler changes a FastAPI default.
+
+907
+01:19:49,815 --> 01:19:55,063
+For invalid input, FastAPI normally answers four twenty-two with its own format.
+
+908
+01:19:55,243 --> 01:20:02,496
+Our contract uses four hundred and our format, so we convert Pydantic's error list into simple field and problem pairs.
+
+909
+01:20:03,026 --> 01:20:05,522
+And the last handlers are a safety net.
+
+910
+01:20:05,702 --> 01:20:22,662
+If a unique, foreign key or check violation comes from PostgreSQL, for example because two requests created the same title at the same moment, the handler turns it into a four-oh-nine or a four hundred, instead of a five hundred with a stack trace.
+
+911
+01:20:23,192 --> 01:20:26,755
+The table on the right summarises all seven handlers.
+
+912
+01:20:26,935 --> 01:20:33,527
+The key idea: endpoints just raise an exception, and one module decides what the client sees.
+
+913
+01:20:33,707 --> 01:20:37,334
+When we want to change the error format, we change one file.
+
+914
+01:20:38,464 --> 01:20:41,301
+Now the RAG pipeline, starting with chunking.
+
+915
+01:20:41,481 --> 01:20:45,428
+The whole algorithm is this function, about fifteen lines.
+
+916
+01:20:45,958 --> 01:20:58,459
+A helper called pieces first splits the text into paragraphs at blank lines, drops Markdown headings, and splits a paragraph that is longer than seven hundred characters at sentence boundaries.
+
+917
+01:20:58,639 --> 01:21:01,583
+Chunk text then packs these pieces greedily.
+
+918
+01:21:01,763 --> 01:21:04,408
+It keeps adding pieces to the current chunk.
+
+919
+01:21:04,588 --> 01:21:11,714
+When the next piece would make the chunk longer than seven hundred characters, the chunk is finished and appended to the list.
+
+920
+01:21:12,244 --> 01:21:13,545
+Then the overlap.
+
+921
+01:21:13,725 --> 01:21:20,765
+The new chunk starts with the last sentence of the previous one, but only if there is room for it together with the next piece.
+
+922
+01:21:20,945 --> 01:21:23,782
+Otherwise the new chunk starts with the piece alone.
+
+923
+01:21:23,962 --> 01:21:29,040
+At the end, every chunk gets its index, which becomes the chunk index column.
+
+924
+01:21:29,570 --> 01:21:32,300
+And it has no database and no model inside.
+
+925
+01:21:32,830 --> 01:21:33,854
+Exactly.
+
+926
+01:21:34,034 --> 01:21:36,808
+It's a pure function: text in, chunks out.
+
+927
+01:21:36,988 --> 01:21:43,857
+That's why it has four fast unit tests, for the size limit, the order, the overlap and long paragraphs.
+
+928
+01:21:44,037 --> 01:21:49,626
+And if we want to tune the chunk size, we change one number and rerun the evaluation.
+
+929
+01:21:49,806 --> 01:21:54,905
+The key idea: keep the building blocks of the AI pipeline as pure functions.
+
+930
+01:21:56,035 --> 01:21:57,208
+Next, embeddings.
+
+931
+01:21:57,388 --> 01:22:03,468
+This is the Gemini embedder used by the public demo; the Ollama version has the same structure.
+
+932
+01:22:03,998 --> 01:22:08,798
+The API accepts up to one hundred texts per request, so we send them in batches.
+
+933
+01:22:08,978 --> 01:22:14,098
+Indexing all sixteen chunks of our test data is a single HTTP request.
+
+934
+01:22:14,278 --> 01:22:19,270
+Each request names the model, the text, a task type and the output dimensionality.
+
+935
+01:22:19,450 --> 01:22:27,130
+The task type tells the model whether this is a document or a question, because they are embedded slightly differently for better retrieval.
+
+936
+01:22:27,310 --> 01:22:31,129
+Ollama's nomic model does the same thing with text prefixes.
+
+937
+01:22:31,309 --> 01:22:36,962
+And we request seven hundred sixty-eight dimensions, so both providers fit the same vector column.
+
+938
+01:22:37,492 --> 01:22:46,324
+Then every vector is normalised to length one, so cosine similarity becomes a simple dot product, as we saw in chapter three.
+
+939
+01:22:46,504 --> 01:22:54,376
+If the HTTP call fails, an embedding error is raised, which the error handler turns into a five-oh-three.
+
+940
+01:22:54,906 --> 01:22:56,378
+Two last details.
+
+941
+01:22:56,558 --> 01:23:05,326
+The API key is sent in a header, never in the URL, where it could end up in logs, and of course never in the repository.
+
+942
+01:23:05,506 --> 01:23:15,192
+And to pgvector converts a Python list into the text format that pgvector understands: square brackets with comma-separated numbers.
+
+943
+01:23:15,372 --> 01:23:20,193
+That string is passed as a normal SQL parameter and cast to vector.
+
+944
+01:23:21,323 --> 01:23:23,094
+Here the pieces come together.
+
+945
+01:23:23,274 --> 01:23:28,607
+Index document is the indexing flow from chapter four in fifteen lines.
+
+946
+01:23:28,787 --> 01:23:43,763
+Read the document, chunk the content, embed every chunk with the title in front of it, delete the old chunks, and insert the new ones with execute many, one row per chunk, with the vector cast from text and the model name.
+
+947
+01:23:44,293 --> 01:23:46,768
+One detail in the order is deliberate.
+
+948
+01:23:46,948 --> 01:23:50,638
+We call the model first, and only then delete and insert.
+
+949
+01:23:50,818 --> 01:23:59,437
+If the embedding call fails, an exception is raised before the delete, the transaction rolls back, and the old chunks are still there.
+
+950
+01:23:59,617 --> 01:24:09,644
+And because delete and insert are in the same transaction, a search running at the same time sees either the old chunks or the new ones, never a mixture.
+
+951
+01:24:10,174 --> 01:24:12,947
+And the search function on the right is even shorter.
+
+952
+01:24:13,127 --> 01:24:18,610
+It prepares the parameters: the question text, k, the optional collection and the model name.
+
+953
+01:24:18,790 --> 01:24:23,611
+For keyword mode it runs the keyword SQL directly, without any model call.
+
+954
+01:24:23,791 --> 01:24:32,260
+Otherwise it embeds the question, and runs the vector or the hybrid SQL, which are exactly the queries we explained in chapter three.
+
+955
+01:24:32,790 --> 01:24:35,158
+That is the pattern of the whole application.
+
+956
+01:24:35,338 --> 01:24:40,373
+Python decides what to do; PostgreSQL does the heavy lifting in one statement.
+
+957
+01:24:41,503 --> 01:24:47,199
+This is the heart of the application: the ask function, which implements the whole answering flow.
+
+958
+01:24:47,379 --> 01:24:48,830
+It's about thirty lines.
+
+959
+01:24:49,360 --> 01:24:52,986
+First we measure the time and retrieve the top k passages.
+
+960
+01:24:53,166 --> 01:24:58,564
+If there are passages, we call the language model with the system prompt and the numbered passages.
+
+961
+01:24:58,744 --> 01:25:03,266
+If nothing was found, we don't call the model at all and use the refusal directly.
+
+962
+01:25:03,796 --> 01:25:05,524
+Then the checks from chapter four.
+
+963
+01:25:05,704 --> 01:25:13,128
+If the answer starts with I don't know, we replace the whole answer with the exact refusal, so the model can't add a guess after it.
+
+964
+01:25:13,308 --> 01:25:22,460
+Then we find all citation numbers with a regular expression, square bracket, digits, square bracket, and keep only the numbers between one and k.
+
+965
+01:25:22,640 --> 01:25:25,712
+An invented citation seven simply disappears.
+
+966
+01:25:25,892 --> 01:25:27,940
+A refusal has no citations.
+
+967
+01:25:28,470 --> 01:25:42,764
+Finally we store everything: one insert into questions, returning the new ID, and one execute many into question sources, with one row per retrieved passage and a flag that says whether it was cited.
+
+968
+01:25:42,944 --> 01:25:48,469
+One commit, and we return the stored question in the same format as the history endpoint.
+
+969
+01:25:48,999 --> 01:25:51,068
+That is the key idea of this slide.
+
+970
+01:25:51,248 --> 01:25:53,275
+The heart of RAG is not magic.
+
+971
+01:25:53,455 --> 01:25:59,407
+It is ordinary, readable code: about thirty lines between the database and the model.
+
+972
+01:26:00,537 --> 01:26:03,417
+The language model client for the public demo.
+
+973
+01:26:03,597 --> 01:26:18,317
+The request body has a system instruction with our rules, the user content with the passages and the question, and a generation config with temperature zero point one and a limit of five hundred twelve output tokens.
+
+974
+01:26:18,847 --> 01:26:20,831
+The interesting part is the loop.
+
+975
+01:26:21,011 --> 01:26:29,630
+During our first live evaluation, the free Gemini tier answered four twenty-nine, too many requests, after a few questions.
+
+976
+01:26:29,810 --> 01:26:33,671
+We could have given up, but every free model has its own quota.
+
+977
+01:26:33,851 --> 01:26:36,496
+So the client has a chain of three models.
+
+978
+01:26:36,676 --> 01:26:38,340
+It tries the first one.
+
+979
+01:26:38,520 --> 01:26:48,590
+On a network error, or a status of four twenty-nine, five hundred, five-oh-three or four-oh-four, it notes the problem and tries the next model.
+
+980
+01:26:48,770 --> 01:26:56,663
+The first successful answer is returned, and last model remembers which model actually answered, so the history shows it.
+
+981
+01:26:57,193 --> 01:26:58,537
+And if all three fail?
+
+982
+01:26:59,067 --> 01:27:06,342
+Then a model error is raised with a clear message, the free AI quota is busy, please try again in a minute.
+
+983
+01:27:06,522 --> 01:27:09,338
+The error handler turns that into a five-oh-three.
+
+984
+01:27:09,518 --> 01:27:15,107
+After adding this, our twenty-question live evaluation ran without a single error.
+
+985
+01:27:15,287 --> 01:27:18,786
+The lesson: design for the failure you will certainly meet.
+
+986
+01:27:18,966 --> 01:27:21,504
+With free APIs, that is rate limits.
+
+987
+01:27:22,634 --> 01:27:23,936
+Now the client side.
+
+988
+01:27:24,116 --> 01:27:30,985
+The web interface is plain JavaScript, about four hundred fifty lines, without a framework and without a build step.
+
+989
+01:27:31,515 --> 01:27:35,398
+All communication goes through one helper function called api.
+
+990
+01:27:35,578 --> 01:27:39,076
+It sends the request with JSON, and handles three cases.
+
+991
+01:27:39,256 --> 01:27:43,416
+If the server can't be reached at all, it throws an error with a clear message.
+
+992
+01:27:43,596 --> 01:27:46,519
+A two-oh-four has no body, so it returns null.
+
+993
+01:27:46,699 --> 01:27:52,416
+And if the status is not okay, it throws an api error built from our standard error body.
+
+994
+01:27:52,596 --> 01:27:59,466
+Because every screen uses this helper, every error in the whole interface is shown the same way, as one toast message.
+
+995
+01:27:59,996 --> 01:28:03,366
+The second snippet shows how citations become clickable.
+
+996
+01:28:03,546 --> 01:28:10,906
+The answer text is first escaped: angle brackets, ampersands and quotes are turned into HTML entities.
+
+997
+01:28:11,086 --> 01:28:16,100
+Only after that do we replace every square bracket number with a small button.
+
+998
+01:28:16,630 --> 01:28:17,696
+Why that order?
+
+999
+01:28:18,226 --> 01:28:25,202
+Because the answer comes from a language model, and the model repeats text from documents that anyone can upload.
+
+1000
+01:28:25,382 --> 01:28:35,281
+If a document contained a script tag and we inserted the answer as HTML, that script would run in the browser of every user who asks about it.
+
+1001
+01:28:35,461 --> 01:28:37,936
+Escaping first makes that impossible.
+
+1002
+01:28:38,116 --> 01:28:42,809
+Treat model output as untrusted text, exactly like user input.
+
+1003
+01:28:43,939 --> 01:28:46,542
+The last file of the walkthrough: the tests.
+
+1004
+01:28:46,722 --> 01:28:50,156
+Here the app factory from the beginning of this chapter pays off.
+
+1005
+01:28:50,686 --> 01:28:58,558
+The client fixture first empties all five tables with one truncate statement, so every test starts from a clean database.
+
+1006
+01:28:58,738 --> 01:29:11,922
+Then it creates the application with the test database and the two fake models, and wraps it in FastAPI's test client, which sends real HTTP requests to the app without starting a server.
+
+1007
+01:29:12,452 --> 01:29:14,692
+Below is one of my favourite tests.
+
+1008
+01:29:14,872 --> 01:29:24,216
+It replaces the language model with a class called Liar, which always answers with a correct citation one, and an invented citation nine.
+
+1009
+01:29:24,396 --> 01:29:29,239
+Then it asks a question and checks that only source one is marked as cited.
+
+1010
+01:29:29,419 --> 01:29:36,246
+So the guardrail we designed in chapter four is verified automatically, every time we run the tests.
+
+1011
+01:29:36,776 --> 01:29:45,586
+The table shows the thirty-seven tests by file: CRUD and error codes, search and indexing, the RAG step, chunking and the hosting features.
+
+1012
+01:29:45,766 --> 01:29:48,006
+They run in under two seconds on a laptop.
+
+1013
+01:29:48,186 --> 01:29:58,000
+The important design choice: the database is real, PostgreSQL with pgvector, so every query, constraint and cascade is really executed.
+
+1014
+01:29:58,180 --> 01:30:02,212
+Only the models are fake, because they are slow and not deterministic.
+
+1015
+01:30:02,392 --> 01:30:06,082
+Fake what is slow and random, keep real what you want to verify.
+
+1016
+01:30:06,262 --> 01:30:09,932
+In chapter seven we look at testing and evaluation in detail.
+
+1017
+01:30:11,062 --> 01:30:12,811
+Let's recap the code walkthrough.
+
+1018
+01:30:12,991 --> 01:30:19,647
+The application is built by a factory, which receives the database and the models, so tests can inject fakes.
+
+1019
+01:30:19,827 --> 01:30:23,304
+A connection pool gives every request its own transaction.
+
+1020
+01:30:23,834 --> 01:30:36,762
+The endpoints follow one pattern: Pydantic validates the input, friendly checks return four hundred or four-oh-nine, and every value goes into SQL as a parameter, never into the SQL string.
+
+1021
+01:30:37,292 --> 01:30:47,532
+The RAG pipeline is ordinary code: chunk text, index document, search and ask, small steps around the SQL from chapters two and three.
+
+1022
+01:30:47,712 --> 01:31:00,384
+And we never trust anything from the outside: the model gets a fallback chain and checked citations, its output is escaped before it reaches the page, and a test with a lying model proves it.
+
+1023
+01:31:00,914 --> 01:31:02,088
+Enough reading.
+
+1024
+01:31:02,268 --> 01:31:06,150
+In chapter six, I'll show you the running application, live.
+
+1025
+01:31:07,280 --> 01:31:09,435
+Chapter six: the live demo.
+
+1026
+01:31:09,615 --> 01:31:13,668
+Until now we have explained the theory, the design and the code.
+
+1027
+01:31:13,848 --> 01:31:17,582
+Now let's use the application, exactly as a user would.
+
+1028
+01:31:18,112 --> 01:31:28,096
+Everything you'll see runs on the public demo at from dash sql dash to dash rag dot onrender dot com, which you can open yourself right now.
+
+1029
+01:31:28,276 --> 01:31:40,862
+And the demo is reproducible: a small script in our repository, tools slash capture demo dot py, runs exactly these steps in a browser and saves a screenshot of each one.
+
+1030
+01:31:41,992 --> 01:31:43,336
+Here is the plan.
+
+1031
+01:31:43,516 --> 01:31:47,804
+We start by opening the application and asking a normal question.
+
+1032
+01:31:47,984 --> 01:31:56,240
+Then we click a citation to check the source, ask with different words than the document, and ask something the documents don't know.
+
+1033
+01:31:56,770 --> 01:31:58,776
+Then we switch to the documents.
+
+1034
+01:31:58,956 --> 01:32:07,532
+We try to save an empty form, add the missing information as a new document, index it, and ask the same question again.
+
+1035
+01:32:07,712 --> 01:32:17,952
+We finish with the search lab, the history, the Swagger documentation, and finally we delete the new document, so the demo data is back where it started.
+
+1036
+01:32:18,482 --> 01:32:19,996
+And anyone can repeat it?
+
+1037
+01:32:20,526 --> 01:32:25,689
+Yes, with the command at the bottom: python tools slash capture demo dot py.
+
+1038
+01:32:25,869 --> 01:32:30,349
+It runs all fourteen steps in a browser and saves a screenshot of each.
+
+1039
+01:32:30,529 --> 01:32:35,500
+A demo you can re-run is evidence; a demo you can't is just an anecdote.
+
+1040
+01:32:36,630 --> 01:32:38,976
+Step one: we open the application.
+
+1041
+01:32:39,156 --> 01:32:40,735
+This is the Ask tab.
+
+1042
+01:32:40,915 --> 01:32:51,880
+In the top right corner you see a green status: PostgreSQL seventeen point twelve, pgvector zero point eight point two, and the Gemini model.
+
+1043
+01:32:52,060 --> 01:32:59,314
+The interface reads this from the health endpoint, so green means the database and the models are really connected.
+
+1044
+01:32:59,844 --> 01:33:03,940
+There are four tabs: Ask, Documents, Search lab and History.
+
+1045
+01:33:04,120 --> 01:33:07,277
+And the example chips start a question with one click.
+
+1046
+01:33:07,457 --> 01:33:11,532
+One practical note: the demo runs on a free hosting plan.
+
+1047
+01:33:11,712 --> 01:33:18,282
+After fifteen minutes without visitors it goes to sleep, and the first page load can take about a minute.
+
+1048
+01:33:18,462 --> 01:33:20,105
+After that, it's fast.
+
+1049
+01:33:21,235 --> 01:33:22,238
+Step two.
+
+1050
+01:33:22,418 --> 01:33:27,644
+I ask: how much time off do I get per year, and can I keep unused days?
+
+1051
+01:33:27,824 --> 01:33:43,526
+About one second later, the answer: full-time employees receive twenty-six days of paid vacation per year, part-time employees a proportional number, and unused days can be carried over to the next year, but at most five days.
+
+1052
+01:33:43,706 --> 01:33:47,418
+Every sentence ends with a small citation number, one.
+
+1053
+01:33:47,948 --> 01:33:50,166
+On the right is the sources panel.
+
+1054
+01:33:50,346 --> 01:33:53,866
+Four passages were retrieved and given to the model.
+
+1055
+01:33:54,046 --> 01:34:00,361
+Only one was actually cited, so it is marked cited, and the other three are marked not used.
+
+1056
+01:34:00,541 --> 01:34:05,768
+Each card shows the cosine similarity; the cited one has zero point seven.
+
+1057
+01:34:05,948 --> 01:34:10,769
+Under the answer, you see the response time and the exact model that answered.
+
+1058
+01:34:11,299 --> 01:34:16,398
+So the user sees not only the answer, but also everything the model was allowed to read.
+
+1059
+01:34:16,928 --> 01:34:17,952
+Exactly.
+
+1060
+01:34:18,132 --> 01:34:19,348
+Nothing is hidden.
+
+1061
+01:34:20,478 --> 01:34:21,544
+Step three.
+
+1062
+01:34:21,724 --> 01:34:24,434
+I click on citation one in the answer.
+
+1063
+01:34:24,614 --> 01:34:30,032
+The matching source card on the right is highlighted with a blue frame and scrolled into view.
+
+1064
+01:34:30,562 --> 01:34:32,888
+Now I can check the claim myself.
+
+1065
+01:34:33,068 --> 01:34:43,201
+The passage says twenty-six days of paid vacation per calendar year, and carry-over of at most five days, so every number in the answer is in the passage.
+
+1066
+01:34:43,381 --> 01:34:51,168
+And the passage tells me something the short answer left out: carried-over days must be used before the thirty-first of March.
+
+1067
+01:34:51,348 --> 01:35:00,094
+Our prompt asks for two or three short sentences, so the model chose the most important facts, and the citation leads me to the rest.
+
+1068
+01:35:00,624 --> 01:35:04,592
+That's the difference to a normal chatbot, where you have to believe the answer.
+
+1069
+01:35:05,122 --> 01:35:05,848
+Right.
+
+1070
+01:35:06,028 --> 01:35:10,188
+Trust, but verify, with one click from the claim to the evidence.
+
+1071
+01:35:10,368 --> 01:35:16,960
+For a company handbook, or for legal or medical documents, that is exactly what users need.
+
+1072
+01:35:18,090 --> 01:35:20,415
+Step four tests retrieval by meaning.
+
+1073
+01:35:20,595 --> 01:35:25,694
+I ask like a worried employee would: I clicked a strange link in an e-mail.
+
+1074
+01:35:25,874 --> 01:35:27,964
+Who do I tell, and how quickly?
+
+1075
+01:35:28,494 --> 01:35:39,481
+The answer: report suspected phishing e-mails to security at lumenlabs dot example, within one hour, with a citation to Information Security Basics.
+
+1076
+01:35:39,661 --> 01:35:43,842
+Notice that my question never says phishing, and never says report.
+
+1077
+01:35:44,022 --> 01:35:46,198
+The document never says strange link.
+
+1078
+01:35:46,378 --> 01:35:48,682
+Keyword search alone would struggle here.
+
+1079
+01:35:48,862 --> 01:35:54,836
+But the embeddings place my question close to the phishing passage, and the hybrid search ranks it first.
+
+1080
+01:35:55,366 --> 01:35:57,286
+That's chapter three, working live.
+
+1081
+01:35:58,416 --> 01:36:01,360
+Step five is the most important one for trust.
+
+1082
+01:36:01,540 --> 01:36:05,060
+I ask: how many parking spaces does the office have?
+
+1083
+01:36:05,240 --> 01:36:07,778
+Our handbook says nothing about parking.
+
+1084
+01:36:08,308 --> 01:36:16,479
+The answer is exactly our refusal sentence: I don't know based on the documents, marked in yellow as not in the documents.
+
+1085
+01:36:16,659 --> 01:36:27,198
+Look at the sources panel: retrieval still returned four passages, the best one about remote work, with a similarity of about zero point five eight.
+
+1086
+01:36:27,378 --> 01:36:31,666
+As we said in chapter three, retrieval always returns something.
+
+1087
+01:36:31,846 --> 01:36:42,918
+It was the language model, following rule three of our prompt, that recognised that none of these passages answers the question, and refused instead of inventing a number.
+
+1088
+01:36:43,448 --> 01:36:47,224
+A general chatbot would probably just invent a plausible number.
+
+1089
+01:36:47,754 --> 01:36:50,356
+And that is exactly what we want to avoid.
+
+1090
+01:36:51,486 --> 01:36:53,641
+Step six: the Documents tab.
+
+1091
+01:36:53,821 --> 01:37:01,181
+On the left are the two collections, the Lumen Labs handbook with five documents and the database notes with three.
+
+1092
+01:37:01,361 --> 01:37:08,593
+On the right, the table of all eight documents, with their collection, their size in characters, and the index status.
+
+1093
+01:37:09,123 --> 01:37:17,230
+The index column shows that every document was split into two chunks, sixteen in total, the numbers we saw in chapter three.
+
+1094
+01:37:17,410 --> 01:37:23,682
+The keyword search box above the table filters this list with the full-text query from chapter two.
+
+1095
+01:37:23,862 --> 01:37:29,686
+And each row has edit and delete buttons, which call the PUT, PATCH and DELETE endpoints.
+
+1096
+01:37:30,816 --> 01:37:36,490
+Step seven: I open the new document form and press save without filling anything in.
+
+1097
+01:37:36,670 --> 01:37:42,558
+Red messages appear under the title and the content: string should have at least one character.
+
+1098
+01:37:43,088 --> 01:37:45,755
+These messages don't come from the browser.
+
+1099
+01:37:45,935 --> 01:37:52,292
+We switched off the browser's own validation on purpose, so the request really goes to the API.
+
+1100
+01:37:52,472 --> 01:38:01,774
+The API answers four hundred, validation error, with one entry per field, and the interface shows each message under the right field.
+
+1101
+01:38:01,954 --> 01:38:10,892
+That way, the web interface, curl and every script get exactly the same rules, defined once in the Pydantic models from chapter five.
+
+1102
+01:38:12,022 --> 01:38:12,982
+Step eight.
+
+1103
+01:38:13,162 --> 01:38:16,490
+The assistant didn't know about parking, so let's teach it.
+
+1104
+01:38:16,670 --> 01:38:24,372
+I fill in the form: collection Lumen Labs Handbook, title Office Parking, a source name, and three short paragraphs.
+
+1105
+01:38:24,552 --> 01:38:30,845
+Twelve parking spaces in the garage below the Warsaw office, booked in Harbor one day in advance.
+
+1106
+01:38:31,025 --> 01:38:36,294
+Two spaces with chargers for electric cars, for at most four hours per day.
+
+1107
+01:38:36,474 --> 01:38:37,946
+And a bicycle room.
+
+1108
+01:38:38,476 --> 01:38:41,676
+As I type, the old error messages disappear.
+
+1109
+01:38:41,856 --> 01:38:44,736
+The checkbox, index after saving, is on.
+
+1110
+01:38:44,916 --> 01:38:53,770
+So when I press save, the interface first creates the document with POST, and then calls the index endpoint, which chunks and embeds it.
+
+1111
+01:38:54,900 --> 01:38:55,988
+Step nine.
+
+1112
+01:38:56,168 --> 01:39:07,880
+A moment later the toast says document created, and the new row appears at the top of the table: Office Parking, three hundred ninety characters, one chunk, updated just now.
+
+1113
+01:39:08,060 --> 01:39:11,494
+The document is short, so it fits into a single chunk.
+
+1114
+01:39:11,674 --> 01:39:15,066
+The collection count on the left changed from five to six.
+
+1115
+01:39:15,596 --> 01:39:17,943
+And there was no training, no fine-tuning?
+
+1116
+01:39:18,473 --> 01:39:19,220
+None.
+
+1117
+01:39:19,400 --> 01:39:21,512
+The model is exactly the same.
+
+1118
+01:39:21,692 --> 01:39:27,238
+We only added a row to the documents table, and one row with a vector to the chunks table.
+
+1119
+01:39:28,368 --> 01:39:30,310
+Step ten, the moment of truth.
+
+1120
+01:39:30,490 --> 01:39:38,020
+I go back to Ask, and type exactly the same question as before: how many parking spaces does the office have?
+
+1121
+01:39:38,550 --> 01:39:49,430
+This time the answer is: Lumen Labs rents twelve parking spaces in the garage below the Warsaw office, and two of these spaces have chargers for electric cars.
+
+1122
+01:39:49,610 --> 01:39:58,165
+With a citation to the new Office Parking document, which is the top source with a similarity of about zero point seven four.
+
+1123
+01:39:58,345 --> 01:40:03,742
+You can see both answers in the conversation: first the refusal, then the answer.
+
+1124
+01:40:04,272 --> 01:40:06,747
+That's the whole idea of RAG in one picture.
+
+1125
+01:40:07,277 --> 01:40:07,981
+Yes.
+
+1126
+01:40:08,161 --> 01:40:11,510
+Knowledge lives in the database, not in the model.
+
+1127
+01:40:11,690 --> 01:40:15,146
+Update the data, and the answers change seconds later.
+
+1128
+01:40:15,326 --> 01:40:21,257
+That's why we said in chapter one that RAG is the right tool when knowledge changes often.
+
+1129
+01:40:22,387 --> 01:40:29,278
+Step eleven: the search lab, which runs the same query with all three retrieval methods side by side.
+
+1130
+01:40:29,458 --> 01:40:32,316
+I type: where can I leave my car at work?
+
+1131
+01:40:32,846 --> 01:40:35,108
+The keyword column shows no result.
+
+1132
+01:40:35,288 --> 01:40:43,992
+Full-text search needs the words of the query in the document, and our document talks about parking spaces, not about leaving a car.
+
+1133
+01:40:44,172 --> 01:40:50,550
+The vector column ranks Office Parking first with a similarity of zero point seven zero five.
+
+1134
+01:40:50,730 --> 01:40:56,469
+The hybrid column agrees: Office Parking first, with its fused score and its similarity.
+
+1135
+01:40:56,999 --> 01:41:00,434
+Exactly the limit of keyword search from the end of chapter two.
+
+1136
+01:41:00,964 --> 01:41:04,228
+And the reason why we added vectors in chapter three.
+
+1137
+01:41:04,408 --> 01:41:08,205
+Here you can see the difference with your own query in a few seconds.
+
+1138
+01:41:09,335 --> 01:41:11,298
+Step twelve: the History tab.
+
+1139
+01:41:11,478 --> 01:41:19,798
+Every question is stored in the questions table, with its sources in question sources, and this page shows them, newest first.
+
+1140
+01:41:20,328 --> 01:41:29,821
+Each row shows the question, the beginning of the answer, whether it was answered or refused, how many sources were cited, the time and the model.
+
+1141
+01:41:30,001 --> 01:41:37,041
+You can see our two parking questions: the first one refused, the second one answered after we added the document.
+
+1142
+01:41:37,221 --> 01:41:43,045
+Further down are the questions of our evaluation run, which we discuss in chapter seven.
+
+1143
+01:41:43,575 --> 01:41:50,039
+For a real company, this history is valuable: refused questions show which documents are missing.
+
+1144
+01:41:51,169 --> 01:41:52,385
+Step thirteen.
+
+1145
+01:41:52,565 --> 01:42:00,224
+Everything the interface does is available through the REST API, and the API is documented at slash docs.
+
+1146
+01:42:00,404 --> 01:42:09,108
+I open POST slash api slash ask, click try it out, and send a question about the daily meal allowance on a business trip.
+
+1147
+01:42:09,638 --> 01:42:24,443
+The response code is two-oh-one created, and the body is the same JSON our web interface receives: the answer with its citation, refused false, the model, the latency and the list of sources with their scores.
+
+1148
+01:42:24,623 --> 01:42:31,812
+So another team could build a chat bot for their messenger, or a mobile app, on top of exactly this endpoint.
+
+1149
+01:42:32,942 --> 01:42:34,798
+The last step: we clean up.
+
+1150
+01:42:34,978 --> 01:42:38,626
+In the documents table I click delete on Office Parking.
+
+1151
+01:42:38,806 --> 01:42:46,060
+A confirmation dialog warns that the document and its indexed passages will be deleted permanently.
+
+1152
+01:42:46,590 --> 01:42:52,755
+After confirming, the interface sends DELETE to the document endpoint, which answers two-oh-four.
+
+1153
+01:42:52,935 --> 01:42:57,458
+In the database, on delete cascade removes its chunk automatically.
+
+1154
+01:42:57,638 --> 01:43:04,976
+But the history entries stay: their sources keep the title and the excerpt, because that foreign key uses set null.
+
+1155
+01:43:05,156 --> 01:43:10,063
+That is the delete design from chapter four, visible in the user interface.
+
+1156
+01:43:10,593 --> 01:43:19,340
+The demo data is now exactly as it was before the demo, so the next visitor, maybe our lecturer, can run the same story again.
+
+1157
+01:43:20,470 --> 01:43:22,048
+Let's recap the demo.
+
+1158
+01:43:22,228 --> 01:43:27,668
+The answers are grounded and cited: every claim is one click away from its passage.
+
+1159
+01:43:27,848 --> 01:43:37,512
+Retrieval works by meaning: a strange link found the phishing rule, and leave my car found the parking document, although keyword search found nothing.
+
+1160
+01:43:38,042 --> 01:43:42,821
+The assistant refuses honestly when the documents don't contain the answer.
+
+1161
+01:43:43,001 --> 01:43:46,734
+And to teach it something new, we didn't touch the model at all.
+
+1162
+01:43:46,914 --> 01:43:51,544
+We added one document, and the same question was answered seconds later.
+
+1163
+01:43:52,074 --> 01:43:53,887
+A demo shows that it works once.
+
+1164
+01:43:54,067 --> 01:44:03,368
+In chapter seven, I'll show how we know it works every time: how we deployed it, how we test it, how we measure its quality, and what to do when something goes wrong.
+
+1165
+01:44:04,498 --> 01:44:05,544
+Chapter seven.
+
+1166
+01:44:05,724 --> 01:44:08,476
+Salih has just shown that the application works.
+
+1167
+01:44:08,656 --> 01:44:11,002
+But a demo proves that something worked once.
+
+1168
+01:44:11,182 --> 01:44:24,452
+In this chapter I'll show how we know it works every time: how we test it on four levels, how we measure the quality of retrieval and answers with real numbers, how we deployed it for free, and what to do when something goes wrong.
+
+1169
+01:44:24,632 --> 01:44:30,541
+Most of the problems on the troubleshooting slide are problems we really had while building this project.
+
+1170
+01:44:31,671 --> 01:44:36,194
+We collect evidence on four levels, and each level answers a different question.
+
+1171
+01:44:36,724 --> 01:44:40,137
+Level one, unit tests: is each building block correct?
+
+1172
+01:44:40,317 --> 01:44:45,629
+We have four for the chunking function: size limit, order, overlap and long paragraphs.
+
+1173
+01:44:45,809 --> 01:44:50,481
+Level two, API and database tests: does the system keep its contract?
+
+1174
+01:44:50,661 --> 01:45:02,800
+Thirty-three tests send real HTTP requests to the application with a real PostgreSQL database, and check status codes, constraints, cascades and the citation logic.
+
+1175
+01:45:03,330 --> 01:45:05,783
+Level three is different: evaluation.
+
+1176
+01:45:05,963 --> 01:45:10,230
+Tests can tell us that the code is correct, but not whether the answers are good.
+
+1177
+01:45:10,410 --> 01:45:18,495
+For that we run real models on question sets: seven questions for retrieval, and twenty questions for the complete RAG pipeline.
+
+1178
+01:45:18,675 --> 01:45:22,771
+And level four, manual and browser tests: does it work for a person?
+
+1179
+01:45:22,951 --> 01:45:30,332
+A thirteen-step curl scenario, the fourteen-step demo you have just seen, and Salih's own browser test of the live site.
+
+1180
+01:45:30,862 --> 01:45:36,537
+The key idea: tests prove that the code is right, evaluation measures whether the AI is good.
+
+1181
+01:45:36,717 --> 01:45:38,296
+A RAG system needs both.
+
+1182
+01:45:39,426 --> 01:45:43,586
+Levels one and two run with one command: python minus m pytest.
+
+1183
+01:45:43,766 --> 01:45:48,310
+Thirty-seven tests, all passing, in about one to two seconds on a laptop.
+
+1184
+01:45:48,490 --> 01:45:51,796
+The output on the left is recorded in our repository.
+
+1185
+01:45:52,326 --> 01:45:55,398
+The table on the right shows what is real and what is fake.
+
+1186
+01:45:55,578 --> 01:46:03,984
+PostgreSQL with pgvector is real: every SQL statement, every constraint, every cascade is really executed.
+
+1187
+01:46:04,164 --> 01:46:12,313
+The FastAPI application is real too; the test client sends HTTP requests to the app created by create app.
+
+1188
+01:46:12,493 --> 01:46:14,178
+Only the models are replaced.
+
+1189
+01:46:14,358 --> 01:46:25,473
+The fake embedder turns the words of a text into a vector with a hash function, and the fake chat model answers with the first passage that shares a word with the question, plus its citation number.
+
+1190
+01:46:25,653 --> 01:46:34,186
+The Gemini client is tested with a mocked HTTP API that answers four twenty-nine, to prove that the fallback chain works.
+
+1191
+01:46:34,716 --> 01:46:38,940
+Every test starts from empty tables, so the tests don't depend on each other.
+
+1192
+01:46:39,120 --> 01:46:43,259
+Because they are fast and deterministic, we ran them after every change.
+
+1193
+01:46:43,439 --> 01:46:45,572
+That is what makes changing the code safe.
+
+1194
+01:46:46,702 --> 01:46:50,670
+Here are two of the database tests, because they show a useful technique.
+
+1195
+01:46:50,850 --> 01:46:52,173
+The first one is simple.
+
+1196
+01:46:52,353 --> 01:47:02,209
+A collection that still has documents cannot be deleted: the API must answer four-oh-nine, with a message saying that the collection still contains one document.
+
+1197
+01:47:02,389 --> 01:47:07,125
+That tests our ON DELETE RESTRICT rule from chapter four, through the public API.
+
+1198
+01:47:07,655 --> 01:47:09,831
+The second test goes one step further.
+
+1199
+01:47:10,011 --> 01:47:20,486
+It inserts a chunk for a document directly with SQL, deletes the document through the API, and then opens its own database connection and counts the chunks.
+
+1200
+01:47:20,666 --> 01:47:21,434
+Zero.
+
+1201
+01:47:21,614 --> 01:47:27,715
+So we don't just trust that the API said two-oh-four; we check in the database that the cascade really happened.
+
+1202
+01:47:28,245 --> 01:47:39,274
+On the right are the database rules we test this way: restrict, cascade, the unique title, the validation limits, and the removal of stale chunks when a document's content changes.
+
+1203
+01:47:39,454 --> 01:47:45,790
+The key idea: test through the public API, then look into the database to confirm what really happened.
+
+1204
+01:47:46,920 --> 01:47:49,886
+Level four starts with a manual API scenario.
+
+1205
+01:47:50,066 --> 01:48:00,540
+Our file manual test scenario dot md contains thirteen curl commands, each with the expected status code, the actual status code, and the full response.
+
+1206
+01:48:00,720 --> 01:48:02,299
+The table summarises it.
+
+1207
+01:48:02,479 --> 01:48:05,850
+The happy path: list, filter, search, create, read, patch.
+
+1208
+01:48:06,030 --> 01:48:19,320
+Then the error cases: invalid input and an unknown collection give four hundred, a duplicate title and deleting a non-empty collection give four-oh-nine, and after deleting a document, reading it gives four-oh-four.
+
+1209
+01:48:19,500 --> 01:48:21,527
+Thirteen of thirteen as expected.
+
+1210
+01:48:22,057 --> 01:48:24,510
+Why manual, if we have automated tests?
+
+1211
+01:48:24,690 --> 01:48:27,506
+Because this file documents the API for people.
+
+1212
+01:48:27,686 --> 01:48:31,654
+A reader can copy and paste every request and compare the response.
+
+1213
+01:48:32,184 --> 01:48:38,478
+Salih also tested every screen of the live site in his browser and wrote his findings into the same file.
+
+1214
+01:48:38,658 --> 01:48:45,890
+Everything worked, and he found something interesting: an answer about the hotel limit said, since Warsaw is a capital city.
+
+1215
+01:48:46,070 --> 01:48:48,267
+That's true, but no document says it.
+
+1216
+01:48:48,447 --> 01:48:50,175
+We'll come back to that in a moment.
+
+1217
+01:48:50,355 --> 01:48:55,859
+And one rule for all manual testing: write the expected result down before you run the step.
+
+1218
+01:48:56,039 --> 01:48:57,618
+Otherwise it isn't a test.
+
+1219
+01:48:58,748 --> 01:49:01,350
+Level three, evaluation, has two parts.
+
+1220
+01:49:01,530 --> 01:49:03,344
+First, retrieval on its own.
+
+1221
+01:49:03,524 --> 01:49:08,857
+Salih showed these numbers in chapter three; now let's read them as evaluation metrics.
+
+1222
+01:49:09,387 --> 01:49:13,824
+Hit at one is the share of questions where the correct document is ranked first.
+
+1223
+01:49:14,004 --> 01:49:17,908
+Hit at three: the correct document is among the first three results.
+
+1224
+01:49:18,088 --> 01:49:22,504
+With seven paraphrased questions, keyword search gets one of seven on both.
+
+1225
+01:49:22,684 --> 01:49:27,868
+Vector and hybrid search get five of seven at rank one, and seven of seven in the top three.
+
+1226
+01:49:28,398 --> 01:49:33,049
+For RAG, hit at three matters most, because we give the top passages to the model.
+
+1227
+01:49:33,229 --> 01:49:36,514
+A correct passage in second place is still enough to answer.
+
+1228
+01:49:36,694 --> 01:49:43,649
+And the two misses of vector search are near misses: in both cases the right document is in second or third place.
+
+1229
+01:49:44,179 --> 01:49:47,016
+The last point is the reason why we need part two.
+
+1230
+01:49:47,196 --> 01:49:52,914
+For a question that no document answers, the nearest passage still scored zero point five nine.
+
+1231
+01:49:53,094 --> 01:49:55,206
+Retrieval always returns something.
+
+1232
+01:49:55,386 --> 01:49:58,095
+And the key idea: measure retrieval separately.
+
+1233
+01:49:58,275 --> 01:50:02,094
+If the right passage isn't retrieved, no prompt can save the answer.
+
+1234
+01:50:03,224 --> 01:50:05,762
+The second part evaluates complete answers.
+
+1235
+01:50:05,942 --> 01:50:08,652
+Our question set is a simple JSON file.
+
+1236
+01:50:08,832 --> 01:50:15,274
+Each entry has a question, the document that should be cited, and one or more facts that must appear in the answer.
+
+1237
+01:50:15,454 --> 01:50:19,188
+For questions whose answer is in no document, expect is null.
+
+1238
+01:50:19,718 --> 01:50:27,718
+We have twenty questions: fifteen answerable ones, phrased with other words than the documents, and five that no document answers.
+
+1239
+01:50:27,898 --> 01:50:35,130
+I wrote the first sixteen, and Salih added the last four, including the lost laptop and the free lunch question you see here.
+
+1240
+01:50:35,660 --> 01:50:43,574
+The script sends every question to POST slash api slash ask, the same endpoint the interface uses, and checks four things.
+
+1241
+01:50:43,754 --> 01:50:48,554
+Correct fact: the answer is not a refusal and contains the expected fact.
+
+1242
+01:50:48,734 --> 01:50:53,321
+Correct citation: the expected document is among the cited passages.
+
+1243
+01:50:53,501 --> 01:50:58,642
+Correct refusal: an unanswerable question gets exactly our refusal sentence.
+
+1244
+01:50:58,822 --> 01:51:00,444
+And the latency per question.
+
+1245
+01:51:00,974 --> 01:51:03,107
+The value of this is in the key idea.
+
+1246
+01:51:03,287 --> 01:51:11,522
+Instead of saying the answers look good, we have numbers that a script recomputes after every change to the prompt, the chunk size or the model.
+
+1247
+01:51:12,652 --> 01:51:14,102
+And here are the results.
+
+1248
+01:51:14,282 --> 01:51:17,226
+We ran the evaluation in three configurations.
+
+1249
+01:51:17,406 --> 01:51:30,718
+Locally with Ollama, the small llama model and the nomic embeddings: twelve of twelve answerable questions with the correct fact and the correct citation, four of four refusals, median one point four seconds.
+
+1250
+01:51:30,898 --> 01:51:34,653
+Locally with Gemini: the same twelve of twelve and four of four.
+
+1251
+01:51:34,833 --> 01:51:45,905
+And on the live demo, with all twenty questions including Salih's: fifteen of fifteen correct and cited, five of five refused, with a median of zero point seven seconds.
+
+1252
+01:51:46,435 --> 01:51:49,784
+So on this test set, the quality does not depend on the model.
+
+1253
+01:51:49,964 --> 01:51:55,020
+A three-billion-parameter model on a laptop and a hosted model give the same results.
+
+1254
+01:51:55,200 --> 01:52:05,611
+That supports the main message of this tutorial: the pipeline, meaning good chunks, good retrieval, a strict prompt and the citation checks, is what makes the answers grounded.
+
+1255
+01:52:06,141 --> 01:52:11,133
+One honest remark about the maximum of eight point five seconds on the live run.
+
+1256
+01:52:11,313 --> 01:52:22,150
+Nineteen of twenty answers took under two seconds; for that one question, the free model was most likely busy and the request was retried or passed to the next model in the chain.
+
+1257
+01:52:22,330 --> 01:52:23,845
+The answer was still correct.
+
+1258
+01:52:24,975 --> 01:52:28,623
+Perfect scores are a reason to look more closely, not to stop.
+
+1259
+01:52:28,803 --> 01:52:33,070
+When we read the answers one by one, we found four things the metrics don't show.
+
+1260
+01:52:33,600 --> 01:52:35,349
+First, extra commentary.
+
+1261
+01:52:35,529 --> 01:52:39,945
+The small local model added "do not click on the link again" to the phishing answer.
+
+1262
+01:52:40,125 --> 01:52:42,109
+Good advice, but not in the passage.
+
+1263
+01:52:42,289 --> 01:52:46,641
+Because the fact and the citation were correct, the metric counts it as a pass.
+
+1264
+01:52:46,821 --> 01:52:56,272
+Second, world knowledge slips in, like Salih's Warsaw example: the model knew that Warsaw is a capital city and used that to apply the hotel rule.
+
+1265
+01:52:56,452 --> 01:52:58,692
+True, but not grounded in a document.
+
+1266
+01:52:59,222 --> 01:53:01,568
+Third, answers can be shorter than the source.
+
+1267
+01:53:01,748 --> 01:53:06,356
+In the demo, the vacation answer left out the thirty-first of March deadline.
+
+1268
+01:53:06,536 --> 01:53:10,888
+Correct, but incomplete; the citation is what leads the user to the rest.
+
+1269
+01:53:11,068 --> 01:53:12,647
+And fourth, our set is small.
+
+1270
+01:53:12,827 --> 01:53:19,952
+Twenty questions on eight documents show that the pipeline works, not how it behaves with ten thousand messy documents.
+
+1271
+01:53:20,482 --> 01:53:32,792
+The next steps would be a faithfulness check that flags sentences without a citation, a larger question set, and questions collected from real users, for example the refused questions from the history.
+
+1272
+01:53:33,922 --> 01:53:34,988
+Now deployment.
+
+1273
+01:53:35,168 --> 01:53:40,246
+The public demo needs three free services, and the whole setup takes about fifteen minutes.
+
+1274
+01:53:40,426 --> 01:53:43,988
+Our deployment guide describes every click; here is the summary.
+
+1275
+01:53:44,518 --> 01:53:49,937
+Step one: create a Gemini API key in Google AI Studio, and keep it secret.
+
+1276
+01:53:50,117 --> 01:53:58,778
+Step two: create a free Supabase project in the Frankfurt region with a strong database password, and copy the session pooler connection string.
+
+1277
+01:53:58,958 --> 01:54:02,158
+We use the pooler because Render connects over IPv4.
+
+1278
+01:54:02,338 --> 01:54:06,562
+Step three: in Render, choose New Blueprint and select our repository.
+
+1279
+01:54:06,742 --> 01:54:15,574
+Render reads the render dot yaml file and asks for the three secrets: the database URL, the API key and the repository link.
+
+1280
+01:54:15,754 --> 01:54:17,397
+And step four: verify.
+
+1281
+01:54:17,577 --> 01:54:22,420
+Call the health endpoint, and run the evaluation script against the public URL.
+
+1282
+01:54:22,950 --> 01:54:24,486
+On the right is the result.
+
+1283
+01:54:24,666 --> 01:54:29,871
+The browser talks HTTPS to the Render web service, which runs our Docker image.
+
+1284
+01:54:30,051 --> 01:54:37,027
+The application talks SQL over TLS to Supabase, and HTTPS to the Gemini API.
+
+1285
+01:54:37,207 --> 01:54:41,687
+Three free services, one repository, and not a single secret in Git.
+
+1286
+01:54:42,817 --> 01:54:47,489
+The deployment itself is described by two small files in the repository.
+
+1287
+01:54:47,669 --> 01:54:49,824
+This is called infrastructure as code.
+
+1288
+01:54:50,354 --> 01:54:56,455
+Render dot yaml on the left defines one free web service, built from our Dockerfile, in Frankfurt.
+
+1289
+01:54:56,635 --> 01:55:03,611
+The health check path tells Render to call slash api slash health; if it fails, the new version is not put live.
+
+1290
+01:55:03,791 --> 01:55:08,975
+Auto deploy means every push to the main branch is built and deployed automatically.
+
+1291
+01:55:09,155 --> 01:55:11,480
+The environment variables come in two kinds.
+
+1292
+01:55:11,660 --> 01:55:17,804
+Secrets, marked sync false, are entered once in the Render dashboard and never appear in the repository.
+
+1293
+01:55:17,984 --> 01:55:22,422
+Normal settings, like auto init or the rate limit, are visible in the file.
+
+1294
+01:55:22,952 --> 01:55:25,554
+The Dockerfile on the right is short on purpose.
+
+1295
+01:55:25,734 --> 01:55:37,681
+A slim Python image, install the requirements, copy the application and the SQL files, and, important for security, create a normal user and run as that user, not as root.
+
+1296
+01:55:37,861 --> 01:55:44,730
+Uvicorn reads the port that Render provides, and proxy headers gives us the real client IP for the rate limit.
+
+1297
+01:55:45,260 --> 01:55:54,711
+Auto deploy saved us today: while recording the demo we noticed two small interface bugs, fixed them, pushed, and the fix was live about a minute later.
+
+1298
+01:55:55,841 --> 01:56:02,241
+This table is the most practical slide of the chapter: problems we really had, with their cause and our fix.
+
+1299
+01:56:02,771 --> 01:56:10,579
+The Gemini API answered four-oh-four for gemini two point five flash, because that model is closed to new API keys.
+
+1300
+01:56:10,759 --> 01:56:13,660
+We switched the default to three point five flash lite.
+
+1301
+01:56:13,840 --> 01:56:23,952
+During the first live evaluation we got four twenty-nine, too many requests, from the free quota, and added the fallback chain and a delay option in the evaluation script.
+
+1302
+01:56:24,132 --> 01:56:34,607
+In the web interface, the new document form first sent a wrong title, because in JavaScript form dot title is a property of the form element itself, not the input field.
+
+1303
+01:56:34,787 --> 01:56:37,688
+Reading the fields through form dot elements fixed it.
+
+1304
+01:56:38,218 --> 01:56:48,906
+Keyword search returned nothing for "how many vacation days", because PostgreSQL's full-text search combines all words with AND, and the word many is not in the document.
+
+1305
+01:56:49,086 --> 01:56:51,518
+Fewer words, or hybrid search, solve that.
+
+1306
+01:56:51,698 --> 01:57:00,616
+In the interface, all hybrid scores looked equal, because reciprocal rank fusion produces tiny numbers, so we added the cosine similarity.
+
+1307
+01:57:00,796 --> 01:57:07,046
+The first page load after a pause takes about a minute, because the free service sleeps; that is documented.
+
+1308
+01:57:07,226 --> 01:57:17,210
+And today we noticed that Swagger documented four twenty-two for invalid input while our API returns four hundred, so we corrected the generated documentation.
+
+1309
+01:57:17,740 --> 01:57:23,884
+The lesson: write every problem down with its cause and its fix, and your troubleshooting guide writes itself.
+
+1310
+01:57:25,014 --> 01:57:31,308
+When an answer is wrong, the most useful question is: is it a retrieval problem or a generation problem?
+
+1311
+01:57:31,488 --> 01:57:37,504
+Our interface answers that immediately, because the sources panel shows every passage the model received.
+
+1312
+01:57:38,034 --> 01:57:42,066
+If the right passage is not among the sources, it's a retrieval problem.
+
+1313
+01:57:42,246 --> 01:57:45,638
+Check in the documents tab that the document is indexed.
+
+1314
+01:57:45,818 --> 01:57:50,767
+Use the chunks endpoint to see whether the fact is inside one chunk or was cut in half.
+
+1315
+01:57:50,947 --> 01:57:54,808
+And use the search lab to see whether keyword or vector search finds it.
+
+1316
+01:57:54,988 --> 01:58:00,663
+Typical fixes: re-index, smaller chunks, a better title, hybrid search, or a larger k.
+
+1317
+01:58:01,193 --> 01:58:05,246
+If the right passage is there but not cited, it's a generation problem.
+
+1318
+01:58:05,426 --> 01:58:08,029
+Read the passage: is the fact stated clearly?
+
+1319
+01:58:08,209 --> 01:58:11,196
+Check the prompt and which model answered in the history.
+
+1320
+01:58:11,376 --> 01:58:22,234
+And if the answer is cited but says something the passage doesn't, it's a faithfulness problem: compare every sentence with its passage, and look for invented numbers or outside knowledge.
+
+1321
+01:58:22,764 --> 01:58:33,068
+In our experience, the key idea is true: most so-called AI errors in RAG are retrieval errors, and retrieval errors are SQL and data problems.
+
+1322
+01:58:33,248 --> 01:58:36,832
+Exactly the part of the system you can inspect and fix yourself.
+
+1323
+01:58:37,962 --> 01:58:39,626
+Let's recap chapter seven.
+
+1324
+01:58:39,806 --> 01:58:50,516
+We collect evidence on four levels: unit tests, API and database tests with a real PostgreSQL, evaluation with real models, and manual scenarios.
+
+1325
+01:58:50,696 --> 01:59:01,768
+We measure, with fifteen of fifteen answers correct and cited and five of five refusals on the live demo, but we still read the answers one by one, because the numbers don't show everything.
+
+1326
+01:59:02,298 --> 01:59:12,111
+The deployment is free and repeatable: two files in the repository describe it, secrets live only in Render, and every push is deployed automatically.
+
+1327
+01:59:12,291 --> 01:59:20,995
+And when something goes wrong, we debug in the right place: look at the sources first, and decide whether it's retrieval, generation or faithfulness.
+
+1328
+01:59:21,525 --> 01:59:28,224
+In the last chapter, we put everything together: the limits of our system, what we learned, and where to continue.
+
+1329
+01:59:29,354 --> 01:59:30,932
+Chapter eight, the last one.
+
+1330
+01:59:31,112 --> 01:59:34,867
+We have built, tested and deployed a complete document assistant.
+
+1331
+01:59:35,047 --> 01:59:46,951
+In this chapter we are honest about its limits, show when RAG is the right tool and when it isn't, summarise what we learned on the way from SQL to RAG, and give you the references to go further.
+
+1332
+01:59:48,081 --> 01:59:51,772
+Let's start with the limits, because knowing them is part of the result.
+
+1333
+01:59:52,302 --> 01:59:54,264
+First, there are no user accounts.
+
+1334
+01:59:54,444 --> 02:00:03,852
+Anyone can add documents to the public demo, which is fine for a tutorial, but a real system needs authentication and separate data per user.
+
+1335
+02:00:04,032 --> 02:00:09,366
+With Supabase, row-level security in PostgreSQL would be the natural next step.
+
+1336
+02:00:09,546 --> 02:00:18,548
+Second, there is no conversation memory: every question is answered on its own, so a follow-up like "and for part-time staff?" has no context.
+
+1337
+02:00:19,078 --> 02:00:22,214
+Third, we only accept plain text and Markdown.
+
+1338
+02:00:22,394 --> 02:00:29,520
+Real companies have PDFs, Word files and scans, which need parsing and sometimes OCR.
+
+1339
+02:00:29,700 --> 02:00:37,486
+Fourth, our chunking is simple: paragraphs up to seven hundred characters, which can cut tables or long lists badly.
+
+1340
+02:00:37,666 --> 02:00:44,813
+Fifth, the small local model reasons less well than large models, and our data and prompt are English only.
+
+1341
+02:00:44,993 --> 02:00:54,550
+And sixth, the free tiers have limits: the cold start, API quotas, and Supabase pauses a free database after seven inactive days.
+
+1342
+02:00:55,080 --> 02:00:56,787
+None of these is a hidden flaw.
+
+1343
+02:00:56,967 --> 02:00:58,972
+Each one is a clear, known next step.
+
+1344
+02:01:00,102 --> 02:01:03,985
+In chapter one we compared prompting, fine-tuning and RAG.
+
+1345
+02:01:04,165 --> 02:01:08,517
+Now that we have built a RAG system, let's make that decision practical.
+
+1346
+02:01:09,047 --> 02:01:15,106
+If the question is an exact lookup, like the orders of customer forty-two, use SQL.
+
+1347
+02:01:15,286 --> 02:01:18,336
+There is no reason to involve a language model.
+
+1348
+02:01:18,516 --> 02:01:27,562
+If users search by exact words, like product codes or names, full-text search is fast and explainable, as we saw in chapter two.
+
+1349
+02:01:28,092 --> 02:01:37,073
+RAG is the right tool for questions about documents that change, when users ask in their own words, and when you need citations and honest refusals.
+
+1350
+02:01:37,253 --> 02:01:41,968
+Fine-tuning is for teaching a model a style, a format or a skill, not facts.
+
+1351
+02:01:42,148 --> 02:01:46,926
+For a few short documents used once, you can simply put the whole text into the prompt.
+
+1352
+02:01:47,106 --> 02:01:53,165
+And for decisions with legal or medical impact, RAG should support a human, who checks the citations.
+
+1353
+02:01:53,695 --> 02:02:02,591
+That's the title of our tutorial in one sentence: start with SQL, and add RAG when users ask in their own words about documents that change.
+
+1354
+02:02:03,721 --> 02:02:08,713
+If you want to continue with this project, here are extensions, from easy to ambitious.
+
+1355
+02:02:09,243 --> 02:02:21,830
+Easy ones: show the chunk text when you hover over a citation, switch to multilingual embeddings so you can ask in Turkish or Polish, and turn questions from the history into more evaluation questions.
+
+1356
+02:02:22,010 --> 02:02:31,354
+Medium: upload PDF and Word files, add a reranker that reorders the hybrid results with a stronger model, and stream answers token by token.
+
+1357
+02:02:31,884 --> 02:02:45,857
+And the ambitious ones: user accounts with login and row-level security, a background queue for indexing large uploads, and a faithfulness check that verifies every sentence against its cited passage.
+
+1358
+02:02:46,387 --> 02:02:49,182
+What matters is the sentence below the cards.
+
+1359
+02:02:49,362 --> 02:02:58,748
+Every extension fits into an existing part of our architecture: ingestion, retrieval, the RAG step, the API, or the database.
+
+1360
+02:02:58,928 --> 02:03:04,560
+That's what a clear architecture gives you: the next feature is a small change in one place.
+
+1361
+02:03:05,690 --> 02:03:07,674
+Let's look back at the whole journey.
+
+1362
+02:03:07,854 --> 02:03:15,236
+In chapter one we saw why RAG exists: a language model doesn't know your data, and it can invent answers.
+
+1363
+02:03:15,416 --> 02:03:24,717
+In chapter two Sudenaz built the foundation: tables, keys, joins, transactions and indexes, and showed the limit of keyword search.
+
+1364
+02:03:24,897 --> 02:03:33,153
+In chapter three we added meaning: embeddings, cosine similarity, pgvector and hybrid search, all in SQL.
+
+1365
+02:03:33,683 --> 02:03:38,952
+In chapter four we designed the system: five tables, two flows and clear contracts.
+
+1366
+02:03:39,132 --> 02:03:43,804
+Chapter five showed that the code is a set of small functions around that SQL.
+
+1367
+02:03:43,984 --> 02:03:51,600
+In chapter six Salih showed the live application: cited answers, honest refusals, and new knowledge without retraining.
+
+1368
+02:03:51,780 --> 02:03:59,034
+And in chapter seven we collected the evidence: thirty-seven tests, and twenty of twenty correct results on the live demo.
+
+1369
+02:03:59,564 --> 02:04:02,742
+If you remember one sentence, remember the one in the box.
+
+1370
+02:04:02,922 --> 02:04:06,805
+Our assistant is a SQL application with two model calls.
+
+1371
+02:04:06,985 --> 02:04:16,606
+Everything important lives in PostgreSQL, retrieval is one SQL query, and the model only reads what we give it, while our code checks what it writes.
+
+1372
+02:04:17,736 --> 02:04:20,531
+At the beginning we promised six learning objectives.
+
+1373
+02:04:20,711 --> 02:04:21,778
+Let's check them.
+
+1374
+02:04:22,308 --> 02:04:28,836
+Modelling data relationally, with keys, relationships, joins and transactions: chapters two and four.
+
+1375
+02:04:29,016 --> 02:04:36,738
+Writing practical SQL, including aggregation, window functions, indexes and query plans: chapters two and five.
+
+1376
+02:04:36,918 --> 02:04:47,628
+Explaining embeddings and cosine similarity, and searching by meaning in SQL with pgvector, HNSW and hybrid search: chapters three and five.
+
+1377
+02:04:48,158 --> 02:04:56,179
+Building a complete RAG pipeline, with retrieval, prompting, citations and refusals: chapters four, five and six.
+
+1378
+02:04:56,359 --> 02:05:03,164
+And testing and evaluating it, from unit tests to answer evaluation and debugging: chapter seven.
+
+1379
+02:05:03,694 --> 02:05:06,617
+Everything we showed is in the repository.
+
+1380
+02:05:06,797 --> 02:05:14,776
+Our recommendation: clone it, run it, change one thing, like the chunk size or the prompt, and run the evaluation again.
+
+1381
+02:05:14,956 --> 02:05:16,940
+That's the best way to really learn it.
+
+1382
+02:05:18,070 --> 02:05:22,208
+A short note on the team and on how this tutorial was produced.
+
+1383
+02:05:22,388 --> 02:05:24,948
+On the left you see who presents which chapter.
+
+1384
+02:05:25,128 --> 02:05:37,267
+The repository's Git history shows the individual contributions; for example, my browser test of the live demo and my four evaluation questions are my own commits.
+
+1385
+02:05:37,797 --> 02:05:39,568
+And transparency about the tools.
+
+1386
+02:05:39,748 --> 02:05:45,124
+As the course allows, we used AI assistance for the code, the slides and the speaker notes.
+
+1387
+02:05:45,304 --> 02:05:56,098
+The voices you hear are AI voices from the open-source Kokoro model, running locally, reading our speaker notes, and the avatars are illustrations made from our own photos.
+
+1388
+02:05:56,278 --> 02:06:03,425
+Every number in this presentation was measured by running the code, and the scripts to reproduce them are in the repository.
+
+1389
+02:06:03,955 --> 02:06:08,712
+We think being open about tools is part of good engineering, and of honest teaching.
+
+1390
+02:06:09,842 --> 02:06:11,272
+These are our references.
+
+1391
+02:06:11,452 --> 02:06:22,822
+The first group are the scientific sources: the original RAG paper by Lewis and colleagues from twenty twenty, a survey of RAG for large language models, and a survey on hallucination.
+
+1392
+02:06:23,002 --> 02:06:34,288
+Then the papers behind the techniques we used: HNSW by Malkov and Yashunin, reciprocal rank fusion by Cormack, Clarke and Büttcher, and the Nomic embedding model.
+
+1393
+02:06:34,468 --> 02:06:41,444
+Manning, Raghavan and Schütze's Introduction to Information Retrieval is a great book for search and evaluation.
+
+1394
+02:06:41,974 --> 02:06:55,371
+The second group is documentation: PostgreSQL, pgvector, FastAPI and psycopg, Ollama and the Gemini API, and the Render and Supabase docs for the deployment.
+
+1395
+02:06:55,551 --> 02:06:59,263
+All links are also in the README of our repository.
+
+1396
+02:07:00,393 --> 02:07:04,148
+That brings us to the end of our tutorial, From SQL to RAG.
+
+1397
+02:07:04,328 --> 02:07:06,098
+Thank you very much for watching.
+
+1398
+02:07:06,628 --> 02:07:17,658
+The repository with all the code, data, tests and documentation, the live demo and its API documentation are linked on this slide and in the README.
+
+1399
+02:07:17,838 --> 02:07:19,864
+Try it, break it, and improve it.
+
+1400
+02:07:20,394 --> 02:07:23,125
+If you have questions, we are happy to answer them.
+
+1401
+02:07:23,305 --> 02:07:24,628
+Thank you, and goodbye.
+
+1402
+02:07:25,158 --> 02:07:26,054
+Goodbye!
+
