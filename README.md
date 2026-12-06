@@ -131,8 +131,8 @@ Test commands, actual results, screenshots and evaluation numbers are documented
 ## Submission checklist
 
 - [x] Topic, authors, student IDs and individual contributions
-- [x] Editable PowerPoint with complete speaker notes (chapters 0–1 done)
-- [ ] All chapters (2–9) written
+- [x] Editable PowerPoint with complete speaker notes (chapters 0–3 done)
+- [ ] All chapters (4–8) written
 - [x] Demo application part 1: database, CRUD API, automated and manual tests
 - [x] Demo application parts 2–3: vector search, RAG with citations and refusals, evaluation
 - [x] Demo application part 4: web interface
@@ -141,4 +141,5 @@ Test commands, actual results, screenshots and evaluation numbers are documented
 - [x] Public demo live: <https://from-sql-to-rag.onrender.com> (Render + Supabase + Gemini, all free tiers)
 - [ ] Architecture diagrams in `doc/diagrams/`
 - [ ] Full recording (≥ 120 min) uploaded to YouTube (unlisted) and linked above
-- [ ] Each student publishes their own copy of this repository and submits the three links in Platon
+- [x] Salih's fork: <https://github.com/vistula-team-project-79732/from-sql-to-rag> (sync again after the final commit)
+- [ ] Each student submits the three links in Platon
