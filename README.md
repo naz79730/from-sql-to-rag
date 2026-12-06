@@ -1,0 +1,145 @@
+# From SQL to RAG — Building an AI Document Assistant with PostgreSQL, pgvector and a Local LLM
+
+**Course:** IT Elective IV: Team Project (CYI5SE008-PDW) · 2026Z · Vistula University · Technical Presentation (advanced track, ~120 min)
+**Topics:** A17 – Retrieval-Augmented Generation (RAG), combined with B04 – Relational Databases and SQL
+
+> A tutorial-style presentation that starts from relational databases and SQL and ends with a working,
+> tested RAG application that answers questions about your own documents — with citations — running
+> entirely on a laptop, for free.
+
+---
+
+## Authors and contributions
+
+| Student | Student ID | GitHub | Main responsibility |
+|---|---|---|---|
+| Sudenaz | 79730 | [`naz79730`](https://github.com/naz79730) | Relational foundations & SQL (ch. 2), database design (ch. 3), SQL side of vector search (ch. 4), testing & evaluation (ch. 8) |
+| Salih | 79732 | `<github-username>` | Why RAG (ch. 1), embeddings & vector search (ch. 4), RAG pipeline (ch. 5), live demo (ch. 7) |
+
+Shared work: introduction (ch. 0), architecture & code walkthrough (ch. 6), deployment and conclusions (ch. 9),
+README and repository. Individual contributions are also visible in the Git history of this repository.
+
+## Links
+
+| Material | Link |
+|---|---|
+| GitHub repository | <https://github.com/naz79730/from-sql-to-rag> |
+| Live demo | `https://<service>.onrender.com` (free tier: first load after a pause takes ~1 min) |
+| YouTube recording (unlisted) | `https://www.youtube.com/watch?v=<VIDEO_ID>` |
+| PowerPoint presentation (.pptx, with full speaker notes) | [presentation.pptx](presentation.pptx) |
+| PDF copy (optional) | [presentation.pdf](presentation.pdf) |
+| Subtitles (.srt) | [presentation.srt](presentation.srt) |
+
+## Learning objectives
+
+After this tutorial, the viewer can:
+
+1. **Model data relationally** — tables, primary/foreign keys, 1:N and N:M relationships, joins and transactions.
+2. **Write practical SQL** — CRUD, aggregation, indexes and reading query plans with `EXPLAIN`.
+3. **Explain embeddings** — how meaning becomes a vector and how vectors are compared (cosine distance).
+4. **Search by meaning in PostgreSQL** — pgvector types, distance operators and HNSW indexes.
+5. **Build a RAG pipeline** — chunking, retrieval, prompt construction, citations and refusals.
+6. **Test and evaluate it** — automated tests, retrieval metrics and failure cases.
+
+## Contents and timestamps
+
+| Time | Chapter | Presenter |
+|---|---|---|
+| 00:00 | 0 · Introduction — what we build, objectives, roadmap, tech stack | Sudenaz & Salih |
+| 05:30 | 1 · Why RAG? — how LLMs work, their three limits, prompt vs fine-tuning vs RAG | Salih |
+| _tbd_ | 2 · Relational foundations & SQL | Sudenaz |
+| _tbd_ | 3 · Designing the assistant's database | Sudenaz |
+| _tbd_ | 4 · Embeddings & vector search | Salih & Sudenaz |
+| _tbd_ | 5 · The RAG pipeline | Salih |
+| _tbd_ | 6 · Architecture & code walkthrough | Sudenaz & Salih |
+| _tbd_ | 7 · Live demo | Salih |
+| _tbd_ | 8 · Testing & evaluation | Sudenaz |
+| _tbd_ | 9 · Deployment, limits & wrap-up | Sudenaz & Salih |
+
+_Timestamps are generated automatically when the video is rendered and will be completed for the final recording._
+
+## Application overview
+
+**Document Assistant** lets a user upload documents (PDF, Markdown, text), ask questions in natural language,
+and receive answers that are grounded in retrieved passages, with numbered citations to the exact document and
+section. When the documents do not contain the answer, the assistant says so instead of guessing.
+
+```mermaid
+flowchart LR
+    UI[Web client<br/>HTML · CSS · JS] -->|REST / JSON| API[FastAPI backend]
+    API --> ING[Ingestion<br/>extract · chunk · embed]
+    API --> RET[Retrieval<br/>SQL + pgvector top-k]
+    RET --> GEN[Generation<br/>prompt + citations]
+    ING --> DB[(PostgreSQL 16<br/>+ pgvector)]
+    RET --> DB
+    ING --> OL[Ollama<br/>nomic-embed-text]
+    GEN --> OL2[Ollama<br/>llama3.2 3B]
+    GEN --> DB
+```
+
+![Document Assistant — answer with citations](doc/screenshots/02-ask-answer-with-citations.png)
+
+Design decisions, limitations and the full architecture are documented in chapter 6 of the presentation and in
+[`doc/`](doc/).
+
+## Prerequisites and setup
+
+| Component | Version | Notes |
+|---|---|---|
+| Python | 3.11+ | backend and tests |
+| PostgreSQL 16 + pgvector | 16.x / 0.6+ | started automatically by `pgserver`; or Docker Compose / any hosted PostgreSQL |
+| Ollama | recent | local models: `llama3.2:3b`, `nomic-embed-text` |
+| RAM | 8 GB | tested on an Apple M1 with 8 GB |
+
+Exact build, run and test commands for the demo application are in
+[`examples/document-assistant/README.md`](examples/document-assistant/README.md).
+
+## API and database
+
+The database schema, relationships, the API contract with example requests, responses and error cases are
+documented in [`examples/document-assistant/README.md`](examples/document-assistant/README.md). The SQL used in
+the presentation is in [`sql/`](examples/document-assistant/sql/), with recorded output in
+[`doc/sql-output/`](doc/sql-output/). Manual test scenario: [`doc/manual-test-scenario.md`](doc/manual-test-scenario.md).
+
+## Verification and deployment
+
+Test commands, actual results, screenshots and evaluation numbers are documented in chapter 8 and in
+[`doc/screenshots/`](doc/screenshots/).
+
+## How the presentation and video were produced
+
+* **Slides** are generated as a native, editable PowerPoint file by Python scripts (`python-pptx`), so every
+  shape and text box can be edited in PowerPoint.
+* **Speaker notes are the narration script.** The video is rendered directly from the notes in
+  `presentation.pptx`, so the notes and the recording always match.
+* **Narration** uses AI voices from the open-source [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) TTS
+  model, running locally (Sudenaz: `af_heart`, Salih: `am_michael`). Turkish names are pronounced with explicit
+  phonemes.
+* **Presenter avatars** are illustrations of the authors created with Google Gemini from their own photos;
+  mouth and eye animation is driven by the narration audio.
+* All tools used are free. The video tooling is included in [`tools/`](tools/).
+
+## References
+
+1. Lewis, P. et al. (2020). *Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks.* NeurIPS 2020. https://arxiv.org/abs/2005.11401
+2. Ji, Z. et al. (2023). *Survey of Hallucination in Natural Language Generation.* ACM Computing Surveys 55(12). https://doi.org/10.1145/3571730
+3. PostgreSQL Global Development Group. *PostgreSQL 16 Documentation.* https://www.postgresql.org/docs/16/
+4. pgvector — Open-source vector similarity search for Postgres. https://github.com/pgvector/pgvector
+5. Ollama — Run large language models locally. https://ollama.com
+6. FastAPI documentation. https://fastapi.tiangolo.com
+7. Kokoro-82M text-to-speech model. https://huggingface.co/hexgrad/Kokoro-82M
+
+## Submission checklist
+
+- [x] Topic, authors, student IDs and individual contributions
+- [x] Editable PowerPoint with complete speaker notes (chapters 0–1 done)
+- [ ] All chapters (2–9) written
+- [x] Demo application part 1: database, CRUD API, automated and manual tests
+- [x] Demo application parts 2–3: vector search, RAG with citations and refusals, evaluation
+- [x] Demo application part 4: web interface
+- [x] Screenshots of every view in `doc/screenshots/`
+- [x] Free public deployment prepared (Dockerfile, `render.yaml`, guide in [`doc/deployment.md`](doc/deployment.md))
+- [ ] Public demo live and linked above
+- [ ] Architecture diagrams in `doc/diagrams/`
+- [ ] Full recording (≥ 120 min) uploaded to YouTube (unlisted) and linked above
+- [ ] Each student publishes their own copy of this repository and submits the three links in Platon

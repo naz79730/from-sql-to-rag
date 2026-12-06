@@ -1,0 +1,16 @@
+# Alternative to the bundled local server: PostgreSQL 16 + pgvector in Docker.
+#   docker compose up -d
+#   export DATABASE_URL=postgresql://assistant:assistant@localhost:5432/assistant
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: assistant
+      POSTGRES_PASSWORD: assistant   # local development only
+      POSTGRES_DB: assistant
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+volumes:
+  pgdata:

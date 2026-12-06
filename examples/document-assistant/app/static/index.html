@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Document Assistant · From SQL to RAG</title>
+  <meta name="description" content="Ask questions about your documents. Answers with citations, powered by PostgreSQL, pgvector and a language model.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='11' cy='16' r='7' fill='%232563EB'/%3E%3Ccircle cx='22' cy='16' r='7' fill='%23F59E0B' fill-opacity='.9'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="static/theme.css">
+  <link rel="stylesheet" href="static/app.css">
+  <script src="config.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="dots" aria-hidden="true"><i></i><i></i></span>
+    <div>
+      <b>Document Assistant</b>
+      <small>From SQL to RAG</small>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-view="ask" class="active">Ask</button>
+    <button role="tab" data-view="documents">Documents</button>
+    <button role="tab" data-view="lab">Search lab</button>
+    <button role="tab" data-view="history">History</button>
+  </nav>
+  <div class="status" id="status" title="Backend status">
+    <span class="dot"></span><span id="status-text">Connecting…</span>
+  </div>
+</header>
+
+<main>
+  <!-- ============================== ASK ============================== -->
+  <section class="view active" id="view-ask">
+    <div class="ask-layout">
+      <div class="conversation">
+        <div class="thread" id="thread">
+          <div class="empty" id="ask-empty">
+            <p class="eyebrow">Retrieval-Augmented Generation</p>
+            <h1>Ask your documents.</h1>
+            <p class="lead">Every answer is built only from passages found in your documents — with numbered
+              citations you can check. If the answer is not there, the assistant says so.</p>
+            <div class="chips" id="examples">
+              <button class="chip">How much time off do I get per year?</button>
+              <button class="chip">I clicked a suspicious link in an email. What now?</button>
+              <button class="chip">Which pgvector operator should I use for text embeddings?</button>
+              <button class="chip">Who is the CEO of Lumen Labs?</button>
+            </div>
+          </div>
+        </div>
+        <form class="composer" id="ask-form" autocomplete="off">
+          <textarea id="question" rows="1" maxlength="500" placeholder="Ask a question about your documents…" required></textarea>
+          <div class="composer-row">
+            <label class="field-inline">Collection
+              <select id="ask-collection"><option value="">All collections</option></select>
+            </label>
+            <label class="field-inline">Passages
+              <select id="ask-k"><option>2</option><option>3</option><option selected>4</option><option>6</option><option>8</option></select>
+            </label>
+            <span class="hint">Enter ↵ to send · Shift+Enter for a new line</span>
+            <button class="btn primary" id="ask-btn" type="submit">Ask</button>
+          </div>
+        </form>
+      </div>
+      <aside class="sources" id="sources">
+        <div class="panel-head">
+          <h2>Sources</h2>
+          <span class="muted small" id="sources-meta">Passages given to the model</span>
+        </div>
+        <div id="sources-list" class="sources-list">
+          <p class="placeholder">Ask a question to see which passages were retrieved and which ones the answer cites.</p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============================ DOCUMENTS ============================ -->
+  <section class="view" id="view-documents">
+    <div class="docs-layout">
+      <aside class="collections">
+        <div class="panel-head"><h2>Collections</h2></div>
+        <div id="collection-list" class="collection-list"></div>
+        <form id="collection-form" class="inline-form" autocomplete="off">
+          <input id="collection-name" placeholder="New collection name" maxlength="80">
+          <button class="btn" type="submit">Add</button>
+          <p class="field-error" id="collection-error"></p>
+        </form>
+      </aside>
+      <div class="documents">
+        <div class="toolbar">
+          <div>
+            <h2 id="docs-title">All documents</h2>
+            <p class="muted small" id="docs-sub"></p>
+          </div>
+          <div class="toolbar-actions">
+            <input id="doc-filter" type="search" placeholder="Keyword search…" maxlength="200">
+            <button class="btn" id="index-all">Index all</button>
+            <button class="btn primary" id="new-doc">New document</button>
+          </div>
+        </div>
+        <div class="card table-card">
+          <table class="table" id="doc-table">
+            <thead><tr><th>Title</th><th>Collection</th><th class="num">Characters</th><th>Index</th><th>Updated</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <p class="placeholder" id="doc-empty" hidden>No documents found.</p>
+        </div>
+        <div class="pager" id="doc-pager"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ SEARCH LAB ============================ -->
+  <section class="view" id="view-lab">
+    <div class="lab-head">
+      <p class="eyebrow">Search lab</p>
+      <h1>Keyword vs. meaning.</h1>
+      <p class="lead">The same query, three retrieval methods, one SQL query each. Try a question that uses
+        different words than the documents — e.g. <a href="#" class="try">how much time off do I get</a>.</p>
+      <form id="lab-form" class="lab-form" autocomplete="off">
+        <input id="lab-q" placeholder="Type a question or keywords…" maxlength="500" required>
+        <button class="btn primary" type="submit">Compare</button>
+      </form>
+    </div>
+    <div class="lab-grid">
+      <div class="lab-col" data-mode="keyword">
+        <div class="lab-col-head"><span class="badge blue-soft">Keyword</span><small>PostgreSQL full-text search · ts_rank</small></div>
+        <div class="lab-results"></div>
+      </div>
+      <div class="lab-col" data-mode="vector">
+        <div class="lab-col-head"><span class="badge amber-soft">Vector</span><small>pgvector · cosine similarity (&lt;=&gt;)</small></div>
+        <div class="lab-results"></div>
+      </div>
+      <div class="lab-col" data-mode="hybrid">
+        <div class="lab-col-head"><span class="badge green-soft">Hybrid</span><small>Reciprocal Rank Fusion of both</small></div>
+        <div class="lab-results"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================= HISTORY ============================= -->
+  <section class="view" id="view-history">
+    <div class="toolbar">
+      <div><h2>History</h2><p class="muted small">Every question is stored with its answer and its sources.</p></div>
+    </div>
+    <div class="card table-card">
+      <table class="table" id="history-table">
+        <thead><tr><th>Question</th><th>Result</th><th class="num">Cited</th><th class="num">Time</th><th>Model</th><th>Asked</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="placeholder" id="history-empty" hidden>No questions yet.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <span>From SQL to RAG · IT Elective IV: Team Project · Sudenaz 79730 &amp; Salih 79732</span>
+  <span><a href="docs">API documentation</a> · <a id="repo-link" href="#">Source code</a></span>
+</footer>
+
+<!-- document editor -->
+<dialog id="doc-dialog" class="dialog">
+  <form id="doc-form" method="dialog" autocomplete="off" novalidate>
+    <div class="dialog-head">
+      <h2 id="doc-dialog-title">New document</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Close">✕</button>
+    </div>
+    <label>Collection <select name="collection_id" required></select><span class="field-error" data-for="collection_id"></span></label>
+    <label>Title <input name="title" maxlength="200" required><span class="field-error" data-for="title"></span></label>
+    <label>Source <span class="muted small">(optional — file name or URL)</span><input name="source" maxlength="500"><span class="field-error" data-for="source"></span></label>
+    <label>Content <span class="muted small">(Markdown or plain text)</span><textarea name="content" rows="12" required></textarea><span class="field-error" data-for="content"></span></label>
+    <p class="form-error" id="doc-form-error"></p>
+    <div class="dialog-actions">
+      <label class="check"><input type="checkbox" name="index" checked> Index after saving</label>
+      <button type="button" class="btn" data-close>Cancel</button>
+      <button type="submit" class="btn primary" id="doc-save">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- confirmation -->
+<dialog id="confirm-dialog" class="dialog small">
+  <form method="dialog">
+    <h2 id="confirm-title">Delete?</h2>
+    <p id="confirm-text" class="muted"></p>
+    <div class="dialog-actions">
+      <button value="cancel" class="btn">Cancel</button>
+      <button value="ok" class="btn danger">Delete</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<script src="static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,157 @@
+-- =====================================================================
+-- Practical SQL on the Document Assistant database (chapter 2).
+-- Run after 001_schema.sql and 002_seed.sql:
+--     python scripts/run_sql.py sql/003_practical_queries.sql
+-- Every query is independent; read the comment, then the result.
+-- =====================================================================
+-- Q1. Basic SELECT with filter and sort ------------------------------
+SELECT id, title, length(content) AS chars
+FROM documents
+WHERE collection_id = 1
+ORDER BY title;
+id | title                       | chars
+---+-----------------------------+------
+3  | Expense Reimbursement       | 775  
+4  | Information Security Basics | 809  
+5  | Onboarding Checklist        | 797  
+1  | Remote Work Policy          | 1121 
+2  | Vacation and Leave          | 915  
+(5 rows)
+
+-- Q2. INNER JOIN: every document with the name of its collection -----
+SELECT c.name AS collection, d.title, d.updated_at::date AS updated
+FROM documents d
+JOIN collections c ON c.id = d.collection_id
+ORDER BY c.name, d.title;
+collection          | title                       | updated   
+--------------------+-----------------------------+-----------
+Database Notes      | Indexes and EXPLAIN         | 2026-12-06
+Database Notes      | Relational Model Basics     | 2026-12-06
+Database Notes      | Vector Search with pgvector | 2026-12-06
+Lumen Labs Handbook | Expense Reimbursement       | 2026-12-06
+Lumen Labs Handbook | Information Security Basics | 2026-12-06
+Lumen Labs Handbook | Onboarding Checklist        | 2026-12-06
+Lumen Labs Handbook | Remote Work Policy          | 2026-12-06
+Lumen Labs Handbook | Vacation and Leave          | 2026-12-06
+(8 rows)
+
+-- Q3. LEFT JOIN + GROUP BY: collections with document counts ----------
+--     LEFT JOIN keeps collections that have no documents (count = 0).
+SELECT c.name, count(d.id) AS documents, coalesce(sum(length(d.content)), 0) AS total_chars
+FROM collections c
+LEFT JOIN documents d ON d.collection_id = c.id
+GROUP BY c.id, c.name
+ORDER BY documents DESC;
+name                | documents | total_chars
+--------------------+-----------+------------
+Lumen Labs Handbook | 5         | 4417       
+Database Notes      | 3         | 3070       
+(2 rows)
+
+-- Q4. HAVING filters groups (WHERE filters rows) ----------------------
+SELECT c.name, round(avg(length(d.content))) AS avg_chars
+FROM collections c
+JOIN documents d ON d.collection_id = c.id
+GROUP BY c.name
+HAVING avg(length(d.content)) > 900;
+name           | avg_chars
+---------------+----------
+Database Notes | 1023     
+(1 row)
+
+-- Q5. Window function: total count next to each row (used for paging) -
+SELECT id, title, count(*) OVER () AS total
+FROM documents
+ORDER BY id
+LIMIT 3 OFFSET 0;
+id | title                 | total
+---+-----------------------+------
+1  | Remote Work Policy    | 8    
+2  | Vacation and Leave    | 8    
+3  | Expense Reimbursement | 8    
+(3 rows)
+
+-- Q6. Keyword search with PostgreSQL full-text search -----------------
+--     websearch_to_tsquery understands "quotes", OR and -minus.
+SELECT title, round(ts_rank(search, q)::numeric, 3) AS rank
+FROM documents, websearch_to_tsquery('english', 'vacation days carry over') AS q
+WHERE search @@ q
+ORDER BY rank DESC;
+title              | rank 
+-------------------+------
+Vacation and Leave | 0.995
+(1 row)
+
+-- Q7. The limit of keyword search: same meaning, different words -----
+--     "time off" never appears in the text, so nothing is found.
+--     This is exactly the gap that vector (semantic) search closes.
+SELECT title
+FROM documents
+WHERE search @@ websearch_to_tsquery('english', 'how much time off do I get');
+title
+-----
+(0 rows)
+
+-- Q8. CTE (WITH): the longest document in every collection ------------
+WITH ranked AS (
+    SELECT c.name AS collection, d.title, length(d.content) AS chars,
+           row_number() OVER (PARTITION BY c.id ORDER BY length(d.content) DESC) AS rn
+    FROM documents d JOIN collections c ON c.id = d.collection_id
+)
+SELECT collection, title, chars FROM ranked WHERE rn = 1;
+collection          | title                   | chars
+--------------------+-------------------------+------
+Lumen Labs Handbook | Remote Work Policy      | 1121 
+Database Notes      | Relational Model Basics | 1094 
+(2 rows)
+
+-- Q9. A transaction: changes are all-or-nothing -----------------------
+BEGIN;
+BEGIN
+
+UPDATE documents SET source = 'handbook/remote-work-v2.md'
+WHERE title = 'Remote Work Policy'
+RETURNING id, title, source, updated_at > created_at AS touched_by_trigger;
+id | title              | source                     | touched_by_trigger
+---+--------------------+----------------------------+-------------------
+1  | Remote Work Policy | handbook/remote-work-v2.md | True              
+(1 row)
+
+ROLLBACK;  -- undo: nothing above is saved
+ROLLBACK
+
+-- Q10. Constraints protect the data: this INSERT is rejected ----------
+--      (collection 999 does not exist → foreign key violation)
+--      Uncomment to try:
+-- INSERT INTO documents (collection_id, title, content) VALUES (999, 'x', 'y');
+-- Q11. Query plan: is the index used? ----------------------------------
+--      With only 8 rows, reading the whole table is cheapest, so the
+--      planner chooses a sequential scan even though an index exists.
+EXPLAIN
+SELECT title FROM documents
+WHERE search @@ websearch_to_tsquery('english', 'phishing');
+QUERY PLAN                                               
+---------------------------------------------------------
+Seq Scan on documents  (cost=0.00..15.38 rows=2 width=32)
+  Filter: (search @@ '''phish'''::tsquery)               
+(2 rows)
+
+--      For a demo we forbid sequential scans: now the GIN index is used.
+--      On a table with thousands of rows the planner does this by itself.
+SET enable_seqscan = off;
+SET
+
+EXPLAIN
+SELECT title FROM documents
+WHERE search @@ websearch_to_tsquery('english', 'phishing');
+QUERY PLAN                                                                        
+----------------------------------------------------------------------------------
+Bitmap Heap Scan on documents  (cost=21.31..26.66 rows=2 width=32)                
+  Recheck Cond: (search @@ '''phish'''::tsquery)                                  
+  ->  Bitmap Index Scan on documents_search_idx  (cost=0.00..21.31 rows=2 width=0)
+        Index Cond: (search @@ '''phish'''::tsquery)                              
+(4 rows)
+
+RESET enable_seqscan;
+RESET
+

@@ -1,0 +1,33 @@
+/* =====================================================================
+   "Paper" design tokens — the same palette as the slides and the video
+   (deck/layouts.py → T). Change a colour here and in the deck together.
+   ===================================================================== */
+:root {
+  --bg:      #FBFAF7;   /* warm paper background            */
+  --fg:      #111827;   /* text                             */
+  --muted:   #6B7280;   /* secondary text                   */
+  --faint:   #9CA3AF;   /* captions, footers                */
+  --card:    #FFFFFF;
+  --line:    #E5E7EB;
+
+  --blue:    #2563EB;   /* primary accent · Sudenaz         */
+  --amber:   #F59E0B;   /* secondary accent · Salih         */
+  --green:   #10B981;   /* success · shared parts           */
+  --red:     #EF4444;   /* errors                           */
+  --violet:  #7C3AED;
+
+  --soft-blue:  #EEF4FF;
+  --soft-amber: #FFF7E6;
+  --soft-green: #ECFDF5;
+  --soft-red:   #FEF2F2;
+
+  --code-bg: #0F172A;   /* dark code panels, as on the slides */
+  --code-fg: #E2E8F0;
+  --code-kw: #7DD3FC; --code-type: #FCD34D; --code-str: #86EFAC; --code-cmt: #64748B;
+
+  --font: Aptos, "Segoe UI", Inter, system-ui, -apple-system, sans-serif;
+  --mono: Consolas, "SF Mono", Menlo, "Cascadia Mono", monospace;
+
+  --radius: 14px;
+  --shadow: 0 3px 14px rgba(17, 24, 39, .07);
+}

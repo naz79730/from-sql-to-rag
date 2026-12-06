@@ -1,0 +1,8 @@
+.pgdata
+.venv
+__pycache__
+.pytest_cache
+.env
+tests
+eval
+scripts

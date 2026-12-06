@@ -1,0 +1,63 @@
+/* Swagger UI (/docs) restyled with the Paper palette. */
+@import url("theme.css");
+
+body { background: var(--bg); margin: 0; }
+.swagger-ui, .swagger-ui .info .title, .swagger-ui .opblock-tag, .swagger-ui .opblock .opblock-summary-description,
+.swagger-ui .btn, .swagger-ui select, .swagger-ui input, .swagger-ui table, .swagger-ui .model-title,
+.swagger-ui .response-col_status, .swagger-ui .parameter__name, .swagger-ui .tab li, .swagger-ui label,
+.swagger-ui .markdown p, .swagger-ui .info p, .swagger-ui .opblock-description-wrapper p {
+  font-family: var(--font) !important; color: var(--fg);
+}
+.swagger-ui code, .swagger-ui .opblock-summary-path, .swagger-ui .microlight,
+.swagger-ui .highlight-code, .swagger-ui textarea { font-family: var(--mono) !important; }
+
+/* Brand bar */
+.paper-bar { display: flex; align-items: center; gap: 14px; padding: 18px 32px;
+  background: var(--card); border-bottom: 1px solid var(--line); font-family: var(--font); }
+.paper-bar .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--blue);
+  box-shadow: 16px 0 0 var(--amber); margin-right: 18px; }
+.paper-bar b { font-size: 17px; color: var(--fg); }
+.paper-bar span { color: var(--muted); font-size: 14px; }
+.paper-bar a { margin-left: auto; color: var(--blue); text-decoration: none; font-weight: 600; font-size: 14px; }
+
+.swagger-ui .wrapper { max-width: 1100px; }
+.swagger-ui .info { margin: 36px 0 20px; }
+.swagger-ui .info .title { font-size: 34px; font-weight: 700; letter-spacing: -.01em; }
+.swagger-ui .info .title small { background: var(--soft-blue) !important; }
+.swagger-ui .info .title small pre { color: var(--blue) !important; font-family: var(--font); font-weight: 700; }
+.swagger-ui .info .title small.version-stamp { background: var(--soft-green) !important; }
+.swagger-ui .info .title small.version-stamp pre { color: var(--green) !important; }
+.swagger-ui .info a { color: var(--blue); }
+.swagger-ui .scheme-container { background: transparent; box-shadow: none; padding: 0; }
+
+.swagger-ui .opblock-tag { border-bottom: 1px solid var(--line); font-size: 20px; font-weight: 700;
+  text-transform: capitalize; }
+.swagger-ui .opblock { border-radius: var(--radius) !important; box-shadow: var(--shadow) !important;
+  border: 1px solid var(--line) !important; background: var(--card) !important; margin: 0 0 10px; overflow: hidden; }
+.swagger-ui .opblock .opblock-summary { border: 0; padding: 8px 12px; }
+.swagger-ui .opblock .opblock-summary-method { border-radius: 8px; min-width: 76px; font-family: var(--font);
+  font-weight: 700; text-shadow: none; }
+.swagger-ui .opblock .opblock-summary-path { font-weight: 600; color: var(--fg); }
+
+/* method colours: GET blue · POST green · PUT amber · PATCH violet · DELETE red */
+.swagger-ui .opblock.opblock-get    { border-left: 5px solid var(--blue) !important; }
+.swagger-ui .opblock.opblock-post   { border-left: 5px solid var(--green) !important; }
+.swagger-ui .opblock.opblock-put    { border-left: 5px solid var(--amber) !important; }
+.swagger-ui .opblock.opblock-patch  { border-left: 5px solid var(--violet) !important; }
+.swagger-ui .opblock.opblock-delete { border-left: 5px solid var(--red) !important; }
+.swagger-ui .opblock-get    .opblock-summary-method { background: var(--blue) !important; }
+.swagger-ui .opblock-post   .opblock-summary-method { background: var(--green) !important; }
+.swagger-ui .opblock-put    .opblock-summary-method { background: var(--amber) !important; }
+.swagger-ui .opblock-patch  .opblock-summary-method { background: var(--violet) !important; }
+.swagger-ui .opblock-delete .opblock-summary-method { background: var(--red) !important; }
+.swagger-ui .opblock.is-open .opblock-summary { border-bottom: 1px solid var(--line); }
+.swagger-ui .opblock .opblock-section-header { background: var(--bg); box-shadow: none; }
+
+.swagger-ui .btn { border-radius: 8px; box-shadow: none; }
+.swagger-ui .btn.execute { background: var(--blue); border-color: var(--blue); }
+.swagger-ui .btn.try-out__btn { border-color: var(--blue); color: var(--blue); }
+.swagger-ui .highlight-code > .microlight, .swagger-ui .microlight { background: var(--code-bg) !important;
+  color: var(--code-fg) !important; border-radius: 10px; }
+.swagger-ui .response-col_status { font-weight: 700; }
+.swagger-ui section.models { border-radius: var(--radius); border: 1px solid var(--line); background: var(--card); }
+.swagger-ui .topbar { display: none; }

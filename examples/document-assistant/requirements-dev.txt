@@ -1,0 +1,5 @@
+# local development and tests
+-r requirements.txt
+pytest>=8
+# zero-install local PostgreSQL 16 + pgvector (macOS / Linux)
+pgserver>=0.1.4; sys_platform != "win32"

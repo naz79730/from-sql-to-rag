@@ -1,0 +1,64 @@
+# RAG evaluation — answers, citations and refusals
+
+Recorded on 6 December 2026 on an Apple M1 laptop with 8 GB RAM, fully local and free:
+PostgreSQL 16.2 + pgvector 0.6.2, embeddings `nomic-embed-text`, answers `llama3.2:3b` (Ollama, temperature 0.1).
+The questions are in [`examples/document-assistant/eval/questions.json`](../examples/document-assistant/eval/questions.json):
+12 questions whose answer is in the test documents (phrased with different words) and 4 questions whose answer
+is **not** in the documents.
+
+Reproduce:
+
+```bash
+cd examples/document-assistant
+python -m scripts.init_db --reset --seed
+uvicorn app.main:app --port 8000                  # second terminal
+curl -X POST http://localhost:8000/api/index
+python -m scripts.evaluate_rag
+```
+
+Model: `ollama/llama3.2:3b` · retrieval: hybrid, k = 4
+
+| Metric | Result |
+|---|---|
+| Answerable questions answered with the correct fact | **12/12** |
+| … and citing the correct document | **12/12** |
+| Unanswerable questions correctly refused | **4/4** |
+| Latency per question (median / max) | 1.4 s / 3.0 s |
+
+| # | Question | Expected source | Answer | Cited | Verdict | Time |
+|---|---|---|---|---|---|---|
+| 1 | How much time off do I get per year? | Vacation and Leave | According to passage [1], full-time employees receive 26 days of paid vacation per calendar year. | Vacation and Leave | ✅ fact · ✅ citation | 1.3 s |
+| 2 | Until when must I use vacation days carried over from last year? | Vacation and Leave | You must use vacation days carried over from the last year before 31 March. [1] | Vacation and Leave | ✅ fact · ✅ citation | 1.1 s |
+| 3 | When do I need a doctor's note if I am sick? | Vacation and Leave | You need a doctor's certificate if your illness lasts longer than 3 working days [1]. | Vacation and Leave | ✅ fact · ✅ citation | 1.1 s |
+| 4 | How many days per week can I work from home? | Remote Work Policy | According to the documents, every employee may work remotely for up to three days per week [2]. | Remote Work Policy | ✅ fact · ✅ citation | 1.3 s |
+| 5 | What is the budget for home office equipment? | Remote Work Policy | The home-office equipment budget is 600 EUR, which can be spent every three years. [1] | Remote Work Policy | ✅ fact · ✅ citation | 1.0 s |
+| 6 | Can I get my money back for a train ticket, and which class can I book? | Expense Reimbursement | You can get your money back for a train ticket if it is submitted in Harbor within 30 days of the purchase. Trains are booked in second class for journeys shorter than four hours and may be first class for longer journeys. [1] | Expense Reimbursement | ✅ fact · ✅ citation | 2.1 s |
+| 7 | What is the daily meal allowance on a business trip? | Expense Reimbursement | The daily meal allowance on a business trip is 45 EUR per day. [1] | Expense Reimbursement | ✅ fact · ✅ citation | 1.0 s |
+| 8 | I clicked a suspicious link in an email. Whom should I tell, and how fast? | Information Security Basics | You should report the incident to security@lumenlabs.example within one hour [1]. Do not click on the link again or open any attachments in the suspicious message, and do not forward it to colleagues. This will help prevent potential phishing attacks from spreading within the company. | Information Security Basics | ✅ fact · ✅ citation | 3.0 s |
+| 9 | How long must my password be? | Information Security Basics | Your password must be at least 14 characters long and must be stored in the company password manager. [1] Never reuse a company password on another website. | Information Security Basics | ✅ fact · ✅ citation | 2.2 s |
+| 10 | How long is the probation period? | Onboarding Checklist | The probation period lasts three months and ends with a review meeting. [1] | Onboarding Checklist | ✅ fact · ✅ citation | 0.8 s |
+| 11 | Which distance operator should I use for text embeddings in pgvector? | Vector Search with pgvector | For text embeddings in pgvector, the usual choice is cosine distance, which is represented by the operator <=> [1]. This is because cosine distance is a measure of similarity between two vectors that is well-suited for text embeddings. | Vector Search with pgvector | ✅ fact · ✅ citation | 2.2 s |
+| 12 | Why should foreign key columns be indexed? | Indexes and EXPLAIN | Foreign key columns should be indexed because they are used in join operations, which can significantly impact query performance. Indexing foreign key columns can help speed up joins and improve overall query efficiency. [2][3] | Indexes and EXPLAIN, Relational Model Basics | ✅ fact · ✅ citation | 1.9 s |
+| 13 | What is the salary of a junior developer at Lumen Labs? | *(not in documents)* | I don't know based on the documents. | — | ✅ refused | 1.5 s |
+| 14 | Can I bring my dog to the office? | *(not in documents)* | I don't know based on the documents. | — | ✅ refused | 1.9 s |
+| 15 | How many parking places does the office have? | *(not in documents)* | I don't know based on the documents. | — | ✅ refused | 1.6 s |
+| 16 | Who is the CEO of Lumen Labs? | *(not in documents)* | I don't know based on the documents. | — | ✅ refused | 0.7 s |
+
+**How the checks work:** an answer counts as correct when it is not a refusal and contains the expected fact
+(for example `26` or `31 March`); the citation counts as correct when the expected document is among the passages
+the answer cites with `[n]`. Unanswerable questions must produce exactly *"I don't know based on the documents."*
+The first question includes loading the model into memory, which explains the maximum latency.
+
+## Observations
+
+* **Grounding works.** Every answerable question was answered with the right fact and the right source, even
+  though the questions use different words than the documents (thanks to vector search, see
+  [search-comparison.md](search-comparison.md)).
+* **Refusal works.** All four out-of-scope questions were refused. Without rule 3 of the system prompt, a small
+  model readily invents an answer (for example a plausible salary).
+* **Remaining weakness: extra commentary.** In a few answers the model adds a general sentence that is not in the
+  passages (e.g. why clicking a phishing link is risky). The fact and the citation are correct, but such sentences
+  are not grounded. Mitigations: a stricter prompt, a larger model, or a second "faithfulness" check that flags
+  sentences without a citation.
+* **Small evaluation set.** 16 questions on 8 documents show that the pipeline works; they do not prove quality on
+  large, messy document collections. The same script can be run on a bigger question set.

@@ -1,0 +1,18 @@
+[
+  {"question": "How much time off do I get per year?", "expect": "Vacation and Leave", "facts": ["26"]},
+  {"question": "Until when must I use vacation days carried over from last year?", "expect": "Vacation and Leave", "facts": ["31 March"]},
+  {"question": "When do I need a doctor's note if I am sick?", "expect": "Vacation and Leave", "facts": ["3"]},
+  {"question": "How many days per week can I work from home?", "expect": "Remote Work Policy", "facts": ["three", "3"]},
+  {"question": "What is the budget for home office equipment?", "expect": "Remote Work Policy", "facts": ["600"]},
+  {"question": "Can I get my money back for a train ticket, and which class can I book?", "expect": "Expense Reimbursement", "facts": ["second"]},
+  {"question": "What is the daily meal allowance on a business trip?", "expect": "Expense Reimbursement", "facts": ["45"]},
+  {"question": "I clicked a suspicious link in an email. Whom should I tell, and how fast?", "expect": "Information Security Basics", "facts": ["security@lumenlabs.example", "hour"]},
+  {"question": "How long must my password be?", "expect": "Information Security Basics", "facts": ["14"]},
+  {"question": "How long is the probation period?", "expect": "Onboarding Checklist", "facts": ["three months", "3 months"]},
+  {"question": "Which distance operator should I use for text embeddings in pgvector?", "expect": "Vector Search with pgvector", "facts": ["<=>", "cosine"]},
+  {"question": "Why should foreign key columns be indexed?", "expect": "Indexes and EXPLAIN", "facts": ["index"]},
+  {"question": "What is the salary of a junior developer at Lumen Labs?", "expect": null, "facts": []},
+  {"question": "Can I bring my dog to the office?", "expect": null, "facts": []},
+  {"question": "How many parking places does the office have?", "expect": null, "facts": []},
+  {"question": "Who is the CEO of Lumen Labs?", "expect": null, "facts": []}
+]
