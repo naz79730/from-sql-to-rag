@@ -51,8 +51,8 @@ After this tutorial, the viewer can:
 | _tbd_ | 3 · Embeddings & vector search — cosine similarity, chunking, pgvector, HNSW, hybrid search | Salih |
 | _tbd_ | 4 · Architecture & design — requirements, components, data model, indexing and answering flows, prompt and guardrails, API and error contract, pluggable models, trade-offs | Sudenaz & Salih |
 | _tbd_ | 5 · Code walkthrough — app factory, connection pool, validation, CRUD endpoints, safe dynamic SQL, error handlers, chunking, embeddings, retrieval, the RAG step, model fallback, web client, tests | Sudenaz & Salih |
-| _tbd_ | 6 · Live demo | Salih |
-| _tbd_ | 7 · Deployment, testing & troubleshooting | Sudenaz |
+| _tbd_ | 6 · Live demo — 14 reproducible steps on the public URL: citations, paraphrases, refusal, adding a document, search lab, history, Swagger | Salih |
+| _tbd_ | 7 · Deployment, testing & troubleshooting — four levels of tests, retrieval and RAG evaluation, free deployment (render.yaml, Dockerfile), real problems and fixes, debugging retrieval vs generation | Sudenaz |
 | _tbd_ | 8 · Limits, summary & references | Sudenaz & Salih |
 
 The time per chapter follows the lecturer's suggested split for the 120-minute track: introduction 10, theory 30+, architecture 20, code and demo 35, deployment and testing 15, summary 10 minutes.
@@ -104,8 +104,18 @@ the presentation is in [`sql/`](examples/document-assistant/sql/), with recorded
 
 ## Verification and deployment
 
-Test commands, actual results, screenshots and evaluation numbers are documented in chapter 8 and in
-[`doc/screenshots/`](doc/screenshots/).
+| What | Result | Details |
+|---|---|---|
+| Automated tests (pytest, real PostgreSQL + pgvector, fake models) | 37 passed in under 2 s | [`doc/sql-output/pytest.out.txt`](doc/sql-output/pytest.out.txt) |
+| Manual API scenario (curl) | 13/13 steps as expected | [`doc/manual-test-scenario.md`](doc/manual-test-scenario.md) |
+| Search comparison (keyword · vector · hybrid) | correct document in top 3: 1/7 · 7/7 · 7/7 | [`doc/search-comparison.md`](doc/search-comparison.md) |
+| RAG evaluation on the live demo (20 questions) | 15/15 answered and cited correctly, 5/5 refused | [`doc/rag-evaluation.md`](doc/rag-evaluation.md) |
+| Live demo scenario (14 steps, browser) | reproducible with `python tools/capture_demo.py` | [`doc/demo/`](doc/demo/) |
+| Free public deployment | Render + Supabase + Gemini | [`doc/deployment.md`](doc/deployment.md) |
+
+Screenshots of every view are in [`doc/screenshots/`](doc/screenshots/); the demo steps of chapter 6 are in
+[`doc/demo/`](doc/demo/). The demo script adds a document, uses it and deletes it again, so the public data always
+returns to its seed state.
 
 ## How the presentation and video were produced
 
@@ -133,8 +143,8 @@ Test commands, actual results, screenshots and evaluation numbers are documented
 ## Submission checklist
 
 - [x] Topic, authors, student IDs and individual contributions
-- [x] Editable PowerPoint with complete speaker notes (chapters 0–5 done)
-- [ ] All chapters (6–8) written
+- [x] Editable PowerPoint with complete speaker notes (chapters 0–7 done)
+- [ ] Chapter 8 written
 - [x] Demo application part 1: database, CRUD API, automated and manual tests
 - [x] Demo application parts 2–3: vector search, RAG with citations and refusals, evaluation
 - [x] Demo application part 4: web interface
