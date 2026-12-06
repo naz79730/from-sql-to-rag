@@ -50,7 +50,7 @@ After this tutorial, the viewer can:
 | _tbd_ | 2 · Relational databases & SQL — keys, constraints, joins, aggregation, transactions, indexes, full-text search | Sudenaz |
 | _tbd_ | 3 · Embeddings & vector search — cosine similarity, chunking, pgvector, HNSW, hybrid search | Salih |
 | _tbd_ | 4 · Architecture & design — requirements, components, data model, indexing and answering flows, prompt and guardrails, API and error contract, pluggable models, trade-offs | Sudenaz & Salih |
-| _tbd_ | 5 · Code walkthrough | Sudenaz & Salih |
+| _tbd_ | 5 · Code walkthrough — app factory, connection pool, validation, CRUD endpoints, safe dynamic SQL, error handlers, chunking, embeddings, retrieval, the RAG step, model fallback, web client, tests | Sudenaz & Salih |
 | _tbd_ | 6 · Live demo | Salih |
 | _tbd_ | 7 · Deployment, testing & troubleshooting | Sudenaz |
 | _tbd_ | 8 · Limits, summary & references | Sudenaz & Salih |
@@ -133,8 +133,8 @@ Test commands, actual results, screenshots and evaluation numbers are documented
 ## Submission checklist
 
 - [x] Topic, authors, student IDs and individual contributions
-- [x] Editable PowerPoint with complete speaker notes (chapters 0–4 done)
-- [ ] All chapters (5–8) written
+- [x] Editable PowerPoint with complete speaker notes (chapters 0–5 done)
+- [ ] All chapters (6–8) written
 - [x] Demo application part 1: database, CRUD API, automated and manual tests
 - [x] Demo application parts 2–3: vector search, RAG with citations and refusals, evaluation
 - [x] Demo application part 4: web interface
