@@ -11,13 +11,13 @@
 
 ## Authors and contributions
 
-| Student | Student ID | GitHub | Main responsibility |
+| Student | Student ID | GitHub | Presents in the video |
 |---|---|---|---|
-| Sudenaz | 79730 | [`naz79730`](https://github.com/naz79730) | Relational foundations & SQL (ch. 2), database design (ch. 3), SQL side of vector search (ch. 4), testing & evaluation (ch. 8) |
-| Salih | 79732 | `<github-username>` | Why RAG (ch. 1), embeddings & vector search (ch. 4), RAG pipeline (ch. 5), live demo (ch. 7) |
+| Sudenaz | 79730 | [`naz79730`](https://github.com/naz79730) | 2 · Relational databases & SQL, 7 · Testing, evaluation & troubleshooting |
+| Salih | 79732 | [`vistula-team-project-79732`](https://github.com/vistula-team-project-79732) | 1 · Why RAG?, 3 · Embeddings & vector search, 6 · Live demo |
 
-Shared work: introduction (ch. 0), architecture & code walkthrough (ch. 6), deployment and conclusions (ch. 9),
-README and repository. Individual contributions are also visible in the Git history of this repository.
+Shared chapters: 0 · Introduction, 4 · Architecture & design, 5 · Code walkthrough, 8 · Deployment, limits & summary.
+Who did what in the repository is visible in its Git history.
 
 ## Links
 
@@ -46,15 +46,14 @@ After this tutorial, the viewer can:
 | Time | Chapter | Presenter |
 |---|---|---|
 | 00:00 | 0 · Introduction — what we build, objectives, roadmap, tech stack | Sudenaz & Salih |
-| 05:30 | 1 · Why RAG? — how LLMs work, their three limits, prompt vs fine-tuning vs RAG | Salih |
-| _tbd_ | 2 · Relational foundations & SQL | Sudenaz |
-| _tbd_ | 3 · Designing the assistant's database | Sudenaz |
-| _tbd_ | 4 · Embeddings & vector search | Salih & Sudenaz |
-| _tbd_ | 5 · The RAG pipeline | Salih |
-| _tbd_ | 6 · Architecture & code walkthrough | Sudenaz & Salih |
-| _tbd_ | 7 · Live demo | Salih |
-| _tbd_ | 8 · Testing & evaluation | Sudenaz |
-| _tbd_ | 9 · Deployment, limits & wrap-up | Sudenaz & Salih |
+| _tbd_ | 1 · Why RAG? — how LLMs work, their three limits, prompt vs fine-tuning vs RAG | Salih |
+| _tbd_ | 2 · Relational databases & SQL — keys, constraints, joins, aggregation, transactions, indexes, full-text search | Sudenaz |
+| _tbd_ | 3 · Embeddings & vector search — cosine similarity, chunking, pgvector, HNSW, hybrid search | Salih |
+| _tbd_ | 4 · Architecture & design — schema, RAG pipeline, API contract | Sudenaz & Salih |
+| _tbd_ | 5 · Code walkthrough | Sudenaz & Salih |
+| _tbd_ | 6 · Live demo | Salih |
+| _tbd_ | 7 · Testing, evaluation & troubleshooting | Sudenaz |
+| _tbd_ | 8 · Deployment, limits & summary | Sudenaz & Salih |
 
 _Timestamps are generated automatically when the video is rendered and will be completed for the final recording._
 
