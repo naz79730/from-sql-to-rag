@@ -120,8 +120,7 @@ with sync_playwright() as p:
         '{\n  "question": "What is the daily meal allowance on a business trip?",\n  "k": 4,\n  "mode": "hybrid"\n}')
     op.locator(".execute").click()
     op.locator(".live-responses-table .response-col_status").first.wait_for(timeout=120_000)
-    op.locator(".live-responses-table").scroll_into_view_if_needed()
-    page.mouse.wheel(0, 260)
+    op.locator(".execute-wrapper").evaluate("e => e.scrollIntoView({block: 'start'})")
     page.wait_for_timeout(800)
     shot(page, "13-api-docs.png")
 

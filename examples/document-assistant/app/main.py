@@ -54,6 +54,27 @@ def create_app(database_url: str | None = None, embedder: Embedder | None = None
     app.include_router(search.router)
     app.include_router(ask.router)
 
+    # The generated OpenAPI document lists FastAPI's default 422 for invalid input; our contract
+    # (app/errors.py) answers 400 with {"error": {...}}. Document what the API really returns.
+    def openapi_with_our_errors() -> dict:
+        if app.openapi_schema:
+            return app.openapi_schema
+        from fastapi.openapi.utils import get_openapi
+        schema = get_openapi(title=app.title, version=app.version, description=app.description, routes=app.routes)
+        error = {"description": "Invalid input: {\"error\": {\"status\": 400, \"code\": \"validation_error\", "
+                                "\"message\": …, \"details\": [{\"field\", \"problem\"}]}}"}
+        for path in schema.get("paths", {}).values():
+            for op in path.values():
+                responses = op.get("responses", {})
+                if responses.pop("422", None) is not None:
+                    responses["400"] = error
+        schema.get("components", {}).get("schemas", {}).pop("HTTPValidationError", None)
+        schema.get("components", {}).get("schemas", {}).pop("ValidationError", None)
+        app.openapi_schema = schema
+        return schema
+
+    app.openapi = openapi_with_our_errors
+
     static = Path(__file__).parent / "static"
     app.mount("/static", StaticFiles(directory=static), name="static")
 
