@@ -13,10 +13,10 @@
 
 | Student | Student ID | GitHub | Presents in the video |
 |---|---|---|---|
-| Sudenaz | 79730 | [`naz79730`](https://github.com/naz79730) | 2 · Relational databases & SQL, 7 · Testing, evaluation & troubleshooting |
+| Sudenaz | 79730 | [`naz79730`](https://github.com/naz79730) | 2 · Relational databases & SQL, 7 · Deployment, testing & troubleshooting |
 | Salih | 79732 | [`vistula-team-project-79732`](https://github.com/vistula-team-project-79732) | 1 · Why RAG?, 3 · Embeddings & vector search, 6 · Live demo |
 
-Shared chapters: 0 · Introduction, 4 · Architecture & design, 5 · Code walkthrough, 8 · Deployment, limits & summary.
+Shared chapters: 0 · Introduction, 4 · Architecture & design, 5 · Code walkthrough, 8 · Limits, summary & references.
 Who did what in the repository is visible in its Git history.
 
 ## Links
@@ -49,11 +49,13 @@ After this tutorial, the viewer can:
 | _tbd_ | 1 · Why RAG? — how LLMs work, their three limits, prompt vs fine-tuning vs RAG | Salih |
 | _tbd_ | 2 · Relational databases & SQL — keys, constraints, joins, aggregation, transactions, indexes, full-text search | Sudenaz |
 | _tbd_ | 3 · Embeddings & vector search — cosine similarity, chunking, pgvector, HNSW, hybrid search | Salih |
-| _tbd_ | 4 · Architecture & design — schema, RAG pipeline, API contract | Sudenaz & Salih |
+| _tbd_ | 4 · Architecture & design — requirements, components, data model, indexing and answering flows, prompt and guardrails, API and error contract, pluggable models, trade-offs | Sudenaz & Salih |
 | _tbd_ | 5 · Code walkthrough | Sudenaz & Salih |
 | _tbd_ | 6 · Live demo | Salih |
-| _tbd_ | 7 · Testing, evaluation & troubleshooting | Sudenaz |
-| _tbd_ | 8 · Deployment, limits & summary | Sudenaz & Salih |
+| _tbd_ | 7 · Deployment, testing & troubleshooting | Sudenaz |
+| _tbd_ | 8 · Limits, summary & references | Sudenaz & Salih |
+
+The time per chapter follows the lecturer's suggested split for the 120-minute track: introduction 10, theory 30+, architecture 20, code and demo 35, deployment and testing 15, summary 10 minutes.
 
 _Timestamps are generated automatically when the video is rendered and will be completed for the final recording._
 
@@ -131,8 +133,8 @@ Test commands, actual results, screenshots and evaluation numbers are documented
 ## Submission checklist
 
 - [x] Topic, authors, student IDs and individual contributions
-- [x] Editable PowerPoint with complete speaker notes (chapters 0–3 done)
-- [ ] All chapters (4–8) written
+- [x] Editable PowerPoint with complete speaker notes (chapters 0–4 done)
+- [ ] All chapters (5–8) written
 - [x] Demo application part 1: database, CRUD API, automated and manual tests
 - [x] Demo application parts 2–3: vector search, RAG with citations and refusals, evaluation
 - [x] Demo application part 4: web interface
