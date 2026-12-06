@@ -10,6 +10,7 @@ Prints a Markdown report (used in doc/rag-evaluation.md).
 import json
 import os
 import statistics
+import time
 from pathlib import Path
 
 import httpx
@@ -20,13 +21,24 @@ CASES = json.loads((Path(__file__).parents[1] / "eval" / "questions.json").read_
 
 
 def main() -> None:
-    rows, lat = [], []
+    rows, lat, models = [], [], set()
     ok_answer = ok_cite = ok_refuse = 0
     answerable = [c for c in CASES if c["expect"]]
     unanswerable = [c for c in CASES if not c["expect"]]
+    delay = float(os.getenv("EVAL_DELAY", "0"))  # pause between questions (free API quotas)
     for case in CASES:
-        r = httpx.post(f"{API}/api/ask", json={"question": case["question"]}, timeout=300).json()
+        time.sleep(delay)
+        for _ in range(3):
+            resp = httpx.post(f"{API}/api/ask", json={"question": case["question"]}, timeout=300)
+            if resp.status_code == 429:  # public demo rate limit: wait and retry
+                time.sleep(int(resp.headers.get("retry-after", "60")) + 1)
+                continue
+            break
+        r = resp.json()
+        if "error" in r:
+            raise SystemExit(f"{case['question']!r}: HTTP {resp.status_code} {r['error']['message']}")
         lat.append(r["latency_ms"])
+        models.add(r["llm_model"])
         cited = list(dict.fromkeys(s["title"] for s in r["sources"] if s["cited"]))
         if case["expect"]:
             fact = not r["refused"] and any(f.lower() in r["answer"].lower() for f in case["facts"])
@@ -39,7 +51,7 @@ def main() -> None:
             verdict = "✅ refused" if r["refused"] else "❌ answered (hallucination risk)"
         rows.append((case["question"], case["expect"] or "*(not in documents)*", r["answer"], ", ".join(cited) or "—",
                      verdict, r["latency_ms"]))
-    model = r["llm_model"]
+    model = ", ".join(sorted(models))
 
     print(f"Model: `{model}` · retrieval: hybrid, k = 4\n")
     print("| Metric | Result |\n|---|---|")

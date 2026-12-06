@@ -79,3 +79,28 @@ def test_prompt_numbers_passages_and_detects_refusals():
     prompt = build_prompt("Q?", [{"title": "A", "content": "x"}, {"title": "B", "content": "y"}])
     assert "[1] A\nx" in prompt and "[2] B\ny" in prompt and prompt.endswith("Question: Q?")
     assert is_refusal("I don't know based on the documents.") and not is_refusal("Yes [1].")
+
+
+def test_gemini_falls_back_to_the_next_model_on_quota_errors(monkeypatch):
+    import httpx
+    import pytest
+    from app.rag.llm import GeminiLLM, ModelError
+
+    calls = []
+
+    def fake_post(url, **kw):
+        model = url.split("/models/")[1].split(":")[0]
+        calls.append(model)
+        req = httpx.Request("POST", url)
+        if model == "first":
+            return httpx.Response(429, json={"error": {"message": "quota"}}, request=req)
+        return httpx.Response(200, request=req, json={"candidates": [{"content": {"parts": [{"text": "26 days [1]."}]}}]})
+
+    monkeypatch.setattr(httpx, "post", fake_post)
+    llm = GeminiLLM(api_key="test", model="first,second")
+    assert llm.generate("s", "p") == "26 days [1]."
+    assert calls == ["first", "second"] and llm.last_model == "gemini/second"
+
+    monkeypatch.setattr(httpx, "post", lambda url, **kw: httpx.Response(503, request=httpx.Request("POST", url)))
+    with pytest.raises(ModelError, match="quota is busy"):
+        GeminiLLM(api_key="test", model="a,b").generate("s", "p")

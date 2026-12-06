@@ -84,7 +84,7 @@ document as indexed.
 | `EMBEDDINGS_PROVIDER` | `ollama` | `gemini` | `ollama` · `gemini` · `fake` |
 | `LLM_PROVIDER` | `ollama` | `gemini` | `ollama` · `gemini` · `fake` |
 | `GEMINI_API_KEY` | — | secret | Google AI Studio key |
-| `GEMINI_EMBED_MODEL` / `GEMINI_CHAT_MODEL` | — | `gemini-embedding-001` / `gemini-3.5-flash-lite` | change if Google renames a model |
+| `GEMINI_EMBED_MODEL` / `GEMINI_CHAT_MODELS` | — | `gemini-embedding-001` / `gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-flash-lite-latest` | answer models in order of preference; on a quota error (429) or overload (503) the next one is used |
 | `AUTO_INIT` | `0` | `1` | create schema, load test data into an empty DB, index missing documents |
 | `RATE_LIMIT_PER_MINUTE` | `0` (off) | `20` | AI and write requests per visitor per minute |
 | `MAX_DOCUMENTS` | `0` (off) | `100` | cap on stored documents |

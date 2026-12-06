@@ -57,7 +57,7 @@ def ask(db: Connection, embedder: Embedder, llm: LLM, question: str,
     qid = db.execute(
         """INSERT INTO questions (question, collection_id, answer, refused, llm_model, latency_ms)
            VALUES (%s, %s, %s, %s, %s, %s) RETURNING id""",
-        (question, collection_id, answer, refused, llm.name, latency_ms),
+        (question, collection_id, answer, refused, getattr(llm, "last_model", llm.name), latency_ms),
     ).fetchone()["id"]
     with db.cursor() as cur:
         cur.executemany(

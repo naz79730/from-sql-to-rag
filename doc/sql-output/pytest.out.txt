@@ -4,11 +4,12 @@ rootdir: examples/document-assistant
 configfile: pytest.ini
 testpaths: tests
 plugins: platformdirs-4.14.9, anyio-4.16.0
-collected 32 items
+collected 37 items
 
-tests/test_api.py ............                                           [ 37%]
-tests/test_ask.py ........                                               [ 62%]
-tests/test_chunking.py ....                                              [ 75%]
+tests/test_api.py ............                                           [ 32%]
+tests/test_ask.py .........                                              [ 56%]
+tests/test_chunking.py ....                                              [ 67%]
+tests/test_hosting.py ....                                               [ 78%]
 tests/test_search.py ........                                            [100%]
 
-============================== 32 passed in 1.13s ==============================
+============================== 37 passed in 1.27s ==============================

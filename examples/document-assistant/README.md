@@ -213,7 +213,7 @@ at most 500; surrounding spaces are removed; unknown fields are rejected; `limit
 
 ## Tests
 
-* **Automated:** `pytest -v` — 36 tests: the full CRUD life cycle, persistence in PostgreSQL, paging, every
+* **Automated:** `pytest -v` — 37 tests: the full CRUD life cycle, persistence in PostgreSQL, paging, every
   error case (400, 404, 409, 503), the chunker, indexing, stale-chunk removal, all three search modes, answers
   with citations, refusals, invented citation numbers the question history, the web interface and the deployment helpers (auto-init, rate limit, document cap). Tests use a deterministic fake
   embedder and a rule-based fake model, so they need no AI model and run in about one second.

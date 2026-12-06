@@ -1,14 +1,13 @@
 """Language model providers: system prompt + user prompt → answer text.
 
     LLM_PROVIDER=ollama  local, free, private  (llama3.2:3b)
-    LLM_PROVIDER=gemini  hosted free tier      (gemini-3.5-flash-lite)
+    LLM_PROVIDER=gemini  hosted free tier      (gemini-3.5-flash-lite + fallbacks)
     LLM_PROVIDER=fake    rule-based, for tests only
 """
 from __future__ import annotations
 
 import os
 import re
-import time
 from typing import Protocol
 
 import httpx
@@ -49,14 +48,19 @@ class OllamaLLM:
 
 
 class GeminiLLM:
+    """Gemini with fallbacks: every model has its own free-tier quota, so when one answers
+    429 (quota) or 503 (busy), the next model in GEMINI_CHAT_MODELS is tried."""
     BASE = "https://generativelanguage.googleapis.com/v1beta/models"
+    DEFAULT_MODELS = "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-flash-lite-latest"
 
     def __init__(self, api_key: str | None = None, model: str | None = None):
         self.api_key = api_key or os.getenv("GEMINI_API_KEY", "")
         if not self.api_key:
             raise ModelError("GEMINI_API_KEY is not set.")
-        self.model = model or os.getenv("GEMINI_CHAT_MODEL", "gemini-3.5-flash-lite")
-        self.name = f"gemini/{self.model}"
+        chain = model or os.getenv("GEMINI_CHAT_MODELS") or os.getenv("GEMINI_CHAT_MODEL") or self.DEFAULT_MODELS
+        self.models = [m.strip() for m in chain.split(",") if m.strip()]
+        self.name = f"gemini/{self.models[0]}"
+        self.last_model = self.name  # the model that produced the latest answer
 
     def generate(self, system: str, prompt: str) -> str:
         body = {
@@ -64,22 +68,26 @@ class GeminiLLM:
             "contents": [{"role": "user", "parts": [{"text": prompt}]}],
             "generationConfig": {"temperature": 0.1, "maxOutputTokens": 512},
         }
-        # The free tier sometimes answers 503 "high demand" or 429: wait briefly and retry once.
-        for attempt in range(2):
+        problems = []
+        for m in self.models:
             try:
-                r = httpx.post(f"{self.BASE}/{self.model}:generateContent", json=body,
-                               headers={"x-goog-api-key": self.api_key}, timeout=45)
-                if r.status_code in (429, 503) and attempt == 0:
-                    time.sleep(2)
-                    continue
+                r = httpx.post(f"{self.BASE}/{m}:generateContent", json=body,
+                               headers={"x-goog-api-key": self.api_key}, timeout=30)
+            except httpx.HTTPError as exc:
+                problems.append(f"{m}: {type(exc).__name__}")
+                continue
+            if r.status_code in (429, 500, 503, 404):
+                problems.append(f"{m}: HTTP {r.status_code}")
+                continue
+            try:
                 r.raise_for_status()
                 parts = r.json()["candidates"][0]["content"]["parts"]
-                break
             except (httpx.HTTPError, KeyError, IndexError) as exc:
-                if attempt == 0 and isinstance(exc, httpx.TimeoutException):
-                    continue
                 raise ModelError(f"Gemini generation failed: {exc}") from exc
-        return "".join(p.get("text", "") for p in parts).strip()
+            self.last_model = f"gemini/{m}"
+            return "".join(p.get("text", "") for p in parts).strip()
+        raise ModelError("The free AI quota is busy right now — please try again in a minute. ("
+                         + "; ".join(problems) + ")")
 
 
 class FakeLLM:
