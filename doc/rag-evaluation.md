@@ -62,3 +62,21 @@ The first question includes loading the model into memory, which explains the ma
   sentences without a citation.
 * **Small evaluation set.** 16 questions on 8 documents show that the pipeline works; they do not prove quality on
   large, messy document collections. The same script can be run on a bigger question set.
+
+## Same evaluation with the hosted models (public demo configuration)
+
+Recorded on 6 December 2026 with `EMBEDDINGS_PROVIDER=gemini` (`gemini-embedding-001`, 768 dimensions) and
+`LLM_PROVIDER=gemini` on a fresh database, i.e. exactly the configuration used for the public deployment.
+
+| Metric | Result |
+|---|---|
+| Answerable questions answered with the correct fact | **12/12** |
+| … and citing the correct document | **12/12** |
+| Unanswerable questions correctly refused | **4/4** |
+| Latency per question (median / max) | 1.6 s / 4.0 s |
+
+Both configurations give the same quality on this test set: the pipeline (chunking, SQL retrieval, prompt,
+citation check) is what makes the answers grounded; the model can be exchanged.
+
+Note: `gemini-2.5-flash` and `gemini-2.5-flash-lite` are no longer available to new API keys (HTTP 404), so the
+default is `gemini-3.5-flash-lite`; it can be changed with `GEMINI_CHAT_MODEL`.

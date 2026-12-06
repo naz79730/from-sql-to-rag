@@ -7,7 +7,7 @@ The same code runs in two configurations; only environment variables differ.
 | Web app + API | `uvicorn` on the laptop | **Render** free web service (Docker) |
 | Database | PostgreSQL 16 + pgvector via `pgserver` | **Supabase** free project (PostgreSQL + pgvector) |
 | Embeddings | Ollama `nomic-embed-text` | **Google Gemini API** `gemini-embedding-001` (768 dimensions) |
-| Answers | Ollama `llama3.2:3b` | **Google Gemini API** `gemini-2.5-flash` |
+| Answers | Ollama `llama3.2:3b` | **Google Gemini API** `gemini-3.5-flash-lite` |
 | Cost | free | free tiers, no credit card |
 
 ```mermaid
@@ -84,7 +84,7 @@ document as indexed.
 | `EMBEDDINGS_PROVIDER` | `ollama` | `gemini` | `ollama` · `gemini` · `fake` |
 | `LLM_PROVIDER` | `ollama` | `gemini` | `ollama` · `gemini` · `fake` |
 | `GEMINI_API_KEY` | — | secret | Google AI Studio key |
-| `GEMINI_EMBED_MODEL` / `GEMINI_CHAT_MODEL` | — | `gemini-embedding-001` / `gemini-2.5-flash` | change if Google renames a model |
+| `GEMINI_EMBED_MODEL` / `GEMINI_CHAT_MODEL` | — | `gemini-embedding-001` / `gemini-3.5-flash-lite` | change if Google renames a model |
 | `AUTO_INIT` | `0` | `1` | create schema, load test data into an empty DB, index missing documents |
 | `RATE_LIMIT_PER_MINUTE` | `0` (off) | `20` | AI and write requests per visitor per minute |
 | `MAX_DOCUMENTS` | `0` (off) | `100` | cap on stored documents |

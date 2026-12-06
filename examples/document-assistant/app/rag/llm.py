@@ -1,13 +1,14 @@
 """Language model providers: system prompt + user prompt → answer text.
 
     LLM_PROVIDER=ollama  local, free, private  (llama3.2:3b)
-    LLM_PROVIDER=gemini  hosted free tier      (gemini-2.5-flash)
+    LLM_PROVIDER=gemini  hosted free tier      (gemini-3.5-flash-lite)
     LLM_PROVIDER=fake    rule-based, for tests only
 """
 from __future__ import annotations
 
 import os
 import re
+import time
 from typing import Protocol
 
 import httpx
@@ -54,22 +55,30 @@ class GeminiLLM:
         self.api_key = api_key or os.getenv("GEMINI_API_KEY", "")
         if not self.api_key:
             raise ModelError("GEMINI_API_KEY is not set.")
-        self.model = model or os.getenv("GEMINI_CHAT_MODEL", "gemini-2.5-flash")
+        self.model = model or os.getenv("GEMINI_CHAT_MODEL", "gemini-3.5-flash-lite")
         self.name = f"gemini/{self.model}"
 
     def generate(self, system: str, prompt: str) -> str:
         body = {
             "systemInstruction": {"parts": [{"text": system}]},
             "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-            "generationConfig": {"temperature": 0.1, "thinkingConfig": {"thinkingBudget": 0}},
+            "generationConfig": {"temperature": 0.1, "maxOutputTokens": 512},
         }
-        try:
-            r = httpx.post(f"{self.BASE}/{self.model}:generateContent", json=body,
-                           headers={"x-goog-api-key": self.api_key}, timeout=60)
-            r.raise_for_status()
-            parts = r.json()["candidates"][0]["content"]["parts"]
-        except (httpx.HTTPError, KeyError, IndexError) as exc:
-            raise ModelError(f"Gemini generation failed: {exc}") from exc
+        # The free tier sometimes answers 503 "high demand" or 429: wait briefly and retry once.
+        for attempt in range(2):
+            try:
+                r = httpx.post(f"{self.BASE}/{self.model}:generateContent", json=body,
+                               headers={"x-goog-api-key": self.api_key}, timeout=45)
+                if r.status_code in (429, 503) and attempt == 0:
+                    time.sleep(2)
+                    continue
+                r.raise_for_status()
+                parts = r.json()["candidates"][0]["content"]["parts"]
+                break
+            except (httpx.HTTPError, KeyError, IndexError) as exc:
+                if attempt == 0 and isinstance(exc, httpx.TimeoutException):
+                    continue
+                raise ModelError(f"Gemini generation failed: {exc}") from exc
         return "".join(p.get("text", "") for p in parts).strip()
 
 
