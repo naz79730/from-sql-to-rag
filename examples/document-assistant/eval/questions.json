@@ -14,5 +14,9 @@
   {"question": "What is the salary of a junior developer at Lumen Labs?", "expect": null, "facts": []},
   {"question": "Can I bring my dog to the office?", "expect": null, "facts": []},
   {"question": "How many parking places does the office have?", "expect": null, "facts": []},
-  {"question": "Who is the CEO of Lumen Labs?", "expect": null, "facts": []}
+  {"question": "Who is the CEO of Lumen Labs?", "expect": null, "facts": []},
+  {"question": "How long do I have to report a lost laptop?", "expect": "Information Security Basics", "facts": ["24"]},
+  {"question": "What is the hotel limit per night in a capital city?", "expect": "Expense Reimbursement", "facts": ["140"]},
+  {"question": "Which day of the week is the team day in the office?", "expect": "Remote Work Policy", "facts": ["Tuesday"]},
+  {"question": "Does the company offer free lunch?", "expect": null, "facts": []}
 ]
