@@ -1,7 +1,8 @@
 # From SQL to RAG — Building an AI Document Assistant with PostgreSQL, pgvector and a Local LLM
 
-**Course:** IT Elective IV: Team Project (CYI5SE008-PDW) · 2026Z · Vistula University · Technical Presentation (advanced track, ~120 min)
-**Topics:** A17 – Retrieval-Augmented Generation (RAG), combined with B04 – Relational Databases and SQL
+**Course:** IT Elective IV: Team Project (CYI5SE008-PDW) · 2026Z · Vistula University · Technical Presentation (advanced track, recording 2:07:26)  
+**Topics:** A17 – Retrieval-Augmented Generation (RAG), combined with B04 – Relational Databases and SQL  
+**Authors:** Sudenaz — student ID **79730** · Salih — student ID **79732**
 
 > A tutorial-style presentation that starts from relational databases and SQL and ends with a working,
 > tested RAG application that answers questions about your own documents — with citations — running
@@ -11,22 +12,36 @@
 
 ## Authors and contributions
 
-| Student | Student ID | GitHub | Presents in the video |
+| Student | Student ID | GitHub | Repository copy |
 |---|---|---|---|
-| Sudenaz | 79730 | [`naz79730`](https://github.com/naz79730) | 2 · Relational databases & SQL, 7 · Deployment, testing & troubleshooting |
-| Salih | 79732 | [`vistula-team-project-79732`](https://github.com/vistula-team-project-79732) | 1 · Why RAG?, 3 · Embeddings & vector search, 6 · Live demo |
+| Sudenaz | **79730** | [`naz79730`](https://github.com/naz79730) | <https://github.com/naz79730/from-sql-to-rag> |
+| Salih | **79732** | [`vistula-team-project-79732`](https://github.com/vistula-team-project-79732) | <https://github.com/vistula-team-project-79732/from-sql-to-rag> (fork) |
+
+**Sudenaz (79730)** — topic and plan of the tutorial; the demo application (database, API, RAG pipeline, web
+interface), its tests and the free public deployment; slides, speaker notes and video production; presents
+chapter 2 *Relational databases & SQL* and chapter 7 *Deployment, testing & troubleshooting*.
+Git history: [commits by naz79730](https://github.com/naz79730/from-sql-to-rag/commits?author=naz79730).
+
+**Salih (79732)** — presents chapter 1 *Why RAG?*, chapter 3 *Embeddings & vector search* and chapter 6
+*Live demo*; manual browser test of the live demo
+([`doc/manual-test-scenario.md`](doc/manual-test-scenario.md#browser-test-on-the-live-demo-salih-2026-12-06));
+four evaluation questions 17–20 in
+[`eval/questions.json`](examples/document-assistant/eval/questions.json); his own repository copy.
+Git history: [commits by vistula-team-project-79732](https://github.com/naz79730/from-sql-to-rag/commits?author=vistula-team-project-79732).
 
 Shared chapters: 0 · Introduction, 4 · Architecture & design, 5 · Code walkthrough, 8 · Limits, summary & references.
-Who did what in the repository is visible in its Git history.
+AI assistance was used for code, slides and speaker notes, as the course allows (see chapter 8); every result
+in this repository was produced by running the code.
 
 ## Links
 
 | Material | Link |
 |---|---|
-| GitHub repository | <https://github.com/naz79730/from-sql-to-rag> |
+| GitHub repository — Sudenaz (79730) | <https://github.com/naz79730/from-sql-to-rag> |
+| GitHub repository — Salih (79732) | <https://github.com/vistula-team-project-79732/from-sql-to-rag> |
 | **Live demo** | **<https://from-sql-to-rag.onrender.com>** — free tier: the first load after 15 min without visitors takes about a minute |
 | **YouTube recording (unlisted, 2:07:26)** | **<https://youtu.be/fFSWn7Z_8VE>** |
-| PowerPoint presentation (.pptx, with full speaker notes) | [presentation.pptx](presentation.pptx) |
+| PowerPoint presentation (.pptx, with full speaker notes) | [presentation.pptx](presentation.pptx) · direct links: [Sudenaz's copy](https://github.com/naz79730/from-sql-to-rag/blob/main/presentation.pptx) · [Salih's copy](https://github.com/vistula-team-project-79732/from-sql-to-rag/blob/main/presentation.pptx) |
 | PDF copy (optional) | [presentation.pdf](presentation.pdf) |
 | Subtitles (.srt) | [presentation.srt](presentation.srt) |
 
@@ -80,8 +95,11 @@ flowchart LR
 
 ![Document Assistant — answer with citations](doc/screenshots/02-ask-answer-with-citations.png)
 
-Requirements, design decisions and trade-offs are explained in chapter 4 of the presentation; the diagrams are in
-[`doc/diagrams/`](doc/diagrams/), limitations in chapter 8.
+Requirements, design decisions and trade-offs are explained in chapter 4 of the presentation; limitations in
+chapter 8. Diagrams and evidence: [`doc/architecture.png`](doc/architecture.png),
+[`doc/database-schema.png`](doc/database-schema.png), [`doc/application-running.png`](doc/application-running.png),
+[`doc/api-requests.png`](doc/api-requests.png), all diagrams in [`doc/diagrams/`](doc/diagrams/), every screen in
+[`doc/screenshots/`](doc/screenshots/) and the demo steps in [`doc/demo/`](doc/demo/).
 
 ## Prerequisites and setup
 
@@ -128,7 +146,8 @@ returns to its seed state.
   phonemes.
 * **Presenter avatars** are illustrations of the authors created with Google Gemini from their own photos;
   mouth and eye animation is driven by the narration audio.
-* All tools used are free. The video tooling is included in [`tools/`](tools/).
+* All tools used are free. The scripts that build the slides and render the video are in
+  [`tools/presentation/`](tools/presentation/) (the presenter portraits are kept out of the repository as personal data).
 
 ## References
 
@@ -146,9 +165,29 @@ returns to its seed state.
 12. Render documentation. https://render.com/docs · Supabase documentation. https://supabase.com/docs
 13. Kokoro-82M text-to-speech model. https://huggingface.co/hexgrad/Kokoro-82M
 
+## Licences of the software and models used
+
+| Component | Licence |
+|---|---|
+| PostgreSQL | PostgreSQL Licence |
+| pgvector | PostgreSQL Licence |
+| FastAPI · Pydantic · Uvicorn | MIT · MIT · BSD-3-Clause |
+| psycopg 3 | LGPL-3.0 |
+| Ollama | MIT |
+| llama3.2:3b (answers, local) | Llama 3.2 Community License |
+| nomic-embed-text (embeddings, local) | Apache-2.0 |
+| Google Gemini API (public demo) | Gemini API Terms of Service (free tier) |
+| Kokoro-82M (narration) | Apache-2.0 |
+| python-pptx · Playwright | MIT · Apache-2.0 |
+
+The demo documents of "Lumen Labs" are fictional and were written for this project; no real personal or company
+data is used.
+
 ## Submission checklist
 
-- [x] Topic, authors, student IDs and individual contributions
+- [x] Topic, authors, student IDs (79730, 79732) and individual contributions
+- [x] Student IDs visible on the title slide, in the video (opening slide and presenter panel) and in this README
+- [x] References and licences checked
 - [x] Editable PowerPoint with complete speaker notes (all chapters, 0–8)
 - [x] All chapters (0–8) written
 - [x] Demo application part 1: database, CRUD API, automated and manual tests

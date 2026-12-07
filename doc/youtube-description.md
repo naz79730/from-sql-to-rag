@@ -1,6 +1,9 @@
 # YouTube upload — title and description
 
-**Visibility:** Unlisted · **Subtitles:** upload `presentation.srt` (English) · **Category:** Education
+**Visibility:** Unlisted · **Subtitles:** upload `presentation.srt` (English) · **Category:** Education ·
+**Thumbnail:** [`youtube-thumbnail.png`](youtube-thumbnail.png) (title slide with both student IDs, 1280×720)
+
+Published: <https://youtu.be/fFSWn7Z_8VE>
 
 ## Title
 

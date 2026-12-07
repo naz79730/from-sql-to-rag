@@ -1,0 +1,7 @@
+deck/build/
+deck/png/
+video/tts_cache/
+video/portraits/
+video/build_*
+models/
+__pycache__/
