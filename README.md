@@ -1,5 +1,8 @@
 # From SQL to RAG — Building an AI Document Assistant with PostgreSQL, pgvector and a Local LLM
 
+[![tests](https://github.com/naz79730/from-sql-to-rag/actions/workflows/tests.yml/badge.svg)](https://github.com/naz79730/from-sql-to-rag/actions/workflows/tests.yml)
+[![demo](https://github.com/naz79730/from-sql-to-rag/actions/workflows/keep-alive.yml/badge.svg)](doc/demo-status.md)
+
 **Course:** IT Elective IV: Team Project (CYI5SE008-PDW) · 2026Z · Vistula University · Technical Presentation (advanced track, recording 2:07:26)  
 **Topics:** A17 – Retrieval-Augmented Generation (RAG), combined with B04 – Relational Databases and SQL  
 **Authors:** Sudenaz — student ID **79730** · Salih — student ID **79732**
@@ -125,6 +128,8 @@ the presentation is in [`sql/`](examples/document-assistant/sql/), with recorded
 | What | Result | Details |
 |---|---|---|
 | Automated tests (pytest, real PostgreSQL + pgvector, fake models) | 37 passed in under 2 s | [`doc/sql-output/pytest.out.txt`](doc/sql-output/pytest.out.txt) |
+| Continuous integration (GitHub Actions, PostgreSQL 16 + pgvector service) | the same 37 tests on every push | [`.github/workflows/tests.yml`](.github/workflows/tests.yml) |
+| Public demo kept available (daily database query + real hybrid search; weekly log) | checked every day | [`.github/workflows/keep-alive.yml`](.github/workflows/keep-alive.yml) · [`doc/demo-status.md`](doc/demo-status.md) |
 | Manual API scenario (curl) | 13/13 steps as expected | [`doc/manual-test-scenario.md`](doc/manual-test-scenario.md) |
 | Search comparison (keyword · vector · hybrid) | correct document in top 3: 1/7 · 7/7 · 7/7 | [`doc/search-comparison.md`](doc/search-comparison.md) |
 | RAG evaluation on the live demo (20 questions) | 15/15 answered and cited correctly, 5/5 refused | [`doc/rag-evaluation.md`](doc/rag-evaluation.md) |

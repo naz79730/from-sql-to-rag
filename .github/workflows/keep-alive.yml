@@ -1,0 +1,61 @@
+# Keeps the free public demo usable for the lecturer, for months:
+#  * Supabase pauses a free database after 7 days without activity  → one database query every day;
+#  * Render sleeps after 15 minutes                                  → the same request wakes it up;
+#  * a model or API key could stop working                           → a real vector search is checked,
+#    and a failed run sends an e-mail to the repository owner;
+#  * GitHub disables scheduled workflows after 60 days without repository activity
+#                                                                    → once a week the result is committed
+#    to doc/demo-status.md, which keeps the repository (and this schedule) active.
+name: keep-alive
+
+on:
+  schedule:
+    - cron: "17 6 * * *"     # every day, 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      DEMO: https://from-sql-to-rag.onrender.com
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Wake the web service and query the database
+        run: |
+          curl --fail --silent --show-error --max-time 180 --retry 4 --retry-delay 30 --retry-all-errors \
+               "$DEMO/api/health" | tee health.json
+          echo
+          curl --fail --silent --show-error --max-time 60 "$DEMO/api/stats" > /dev/null
+
+      - name: Check retrieval end to end (embedding model + pgvector)
+        run: |
+          curl --fail --silent --show-error --max-time 60 --retry 2 --retry-delay 20 \
+               "$DEMO/api/search?q=How%20much%20time%20off%20do%20I%20get&mode=hybrid&k=1" > search.json
+          grep -q '"Vacation and Leave"' search.json || { echo "unexpected search result"; cat search.json; exit 1; }
+
+      - name: Record the result once a week
+        run: |
+          if [ "${{ github.event_name }}" != "workflow_dispatch" ] && [ "$(date -u +%u)" != "1" ]; then
+            echo "not Monday — nothing to record"; exit 0
+          fi
+          {
+            echo "# Public demo status"
+            echo
+            echo "Checked automatically by [\`.github/workflows/keep-alive.yml\`](../.github/workflows/keep-alive.yml)."
+            echo
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Last successful check | $(date -u '+%Y-%m-%d %H:%M UTC') |"
+            echo "| URL | <$DEMO> |"
+            echo "| /api/health | \`$(cat health.json)\` |"
+            echo "| Hybrid search \"How much time off do I get\" | top result: Vacation and Leave |"
+          } > doc/demo-status.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add doc/demo-status.md
+          git commit -m "Demo status: checked $(date -u +%Y-%m-%d)" || exit 0
+          git push

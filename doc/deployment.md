@@ -100,3 +100,20 @@ document as indexed.
 - [x] Rate limit and document cap protect the free quotas.
 - [ ] Public write access is intentional for the demo (anyone can add test documents). A real deployment would add
       authentication — discussed in the presentation as a limitation.
+
+## Keeping the demo available (until the final grade and beyond)
+
+The lecturer requires the demo to stay online from the submission until the final grade is awarded.
+[`.github/workflows/keep-alive.yml`](../.github/workflows/keep-alive.yml) runs every day on GitHub Actions:
+
+| Risk on the free tiers | What the workflow does |
+|---|---|
+| Supabase pauses a free project after 7 days without activity | queries the database every day through `/api/health` and `/api/stats` |
+| Render sleeps after 15 minutes | the same request wakes the service, so a visitor rarely waits |
+| A model is retired or the API key stops working | runs a real hybrid search (Gemini embedding + pgvector); a failed run e-mails the repository owner |
+| GitHub disables scheduled workflows after 60 days without repository activity | commits the weekly result to [`doc/demo-status.md`](demo-status.md) |
+
+The chat model list ends with `gemini-flash-lite-latest`, an alias that Google keeps pointing at a current model.
+If the workflow ever fails: open the Render logs, check the key in Google AI Studio, and if Supabase shows the
+project as paused, press **Restore**. The application re-creates nothing it doesn't need: the data stays in
+Supabase.
