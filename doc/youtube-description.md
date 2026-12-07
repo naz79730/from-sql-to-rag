@@ -21,7 +21,7 @@ Repository: https://github.com/naz79730/from-sql-to-rag
 Live demo: https://from-sql-to-rag.onrender.com
 API documentation: https://from-sql-to-rag.onrender.com/docs
 
-Chapters
+Chapters:
 00:00 Introduction
 09:43 Chapter 1 · Why RAG?
 17:42 Chapter 2 · Relational databases & SQL
