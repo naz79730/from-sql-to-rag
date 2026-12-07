@@ -26,7 +26,8 @@ chapter 2 *Relational databases & SQL* and chapter 7 *Deployment, testing & trou
 Git history: [commits by naz79730](https://github.com/naz79730/from-sql-to-rag/commits?author=naz79730).
 
 **Salih (79732)** — presents chapter 1 *Why RAG?*, chapter 3 *Embeddings & vector search* and chapter 6
-*Live demo*; manual browser test of the live demo
+*Live demo*; the presenter avatars used in the video (illustrations made with Google Gemini from the authors'
+photos); manual browser test of the live demo
 ([`doc/manual-test-scenario.md`](doc/manual-test-scenario.md#browser-test-on-the-live-demo-salih-2026-12-06));
 four evaluation questions 17–20 in
 [`eval/questions.json`](examples/document-assistant/eval/questions.json); his own repository copy.
@@ -149,7 +150,7 @@ returns to its seed state.
 * **Narration** uses AI voices from the open-source [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) TTS
   model, running locally (Sudenaz: `af_heart`, Salih: `am_michael`). Turkish names are pronounced with explicit
   phonemes.
-* **Presenter avatars** are illustrations of the authors created with Google Gemini from their own photos;
+* **Presenter avatars** are illustrations of the authors created by Salih with Google Gemini from their own photos;
   mouth and eye animation is driven by the narration audio.
 * All tools used are free. The scripts that build the slides and render the video are in
   [`tools/presentation/`](tools/presentation/) (the presenter portraits are kept out of the repository as personal data).

@@ -115,5 +115,4 @@ The lecturer requires the demo to stay online from the submission until the fina
 
 The chat model list ends with `gemini-flash-lite-latest`, an alias that Google keeps pointing at a current model.
 If the workflow ever fails: open the Render logs, check the key in Google AI Studio, and if Supabase shows the
-project as paused, press **Restore**. The application re-creates nothing it doesn't need: the data stays in
-Supabase.
+project as paused, press **Restore**. All data stays in Supabase, so nothing has to be set up again.
