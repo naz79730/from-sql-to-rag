@@ -25,7 +25,7 @@ Who did what in the repository is visible in its Git history.
 |---|---|
 | GitHub repository | <https://github.com/naz79730/from-sql-to-rag> |
 | **Live demo** | **<https://from-sql-to-rag.onrender.com>** — free tier: the first load after 15 min without visitors takes about a minute |
-| YouTube recording (unlisted) | `https://www.youtube.com/watch?v=<VIDEO_ID>` |
+| **YouTube recording (unlisted, 2:07:26)** | **<https://youtu.be/fFSWn7Z_8VE>** |
 | PowerPoint presentation (.pptx, with full speaker notes) | [presentation.pptx](presentation.pptx) |
 | PDF copy (optional) | [presentation.pdf](presentation.pdf) |
 | Subtitles (.srt) | [presentation.srt](presentation.srt) |
@@ -159,6 +159,6 @@ returns to its seed state.
 - [x] Public demo live: <https://from-sql-to-rag.onrender.com> (Render + Supabase + Gemini, all free tiers)
 - [x] Architecture diagrams in [`doc/diagrams/`](doc/diagrams/) (8 PNG + Mermaid schema and sequence)
 - [x] Full recording rendered: 2:07:26, chapters and subtitles ([`presentation.srt`](presentation.srt)); title and description in [`doc/youtube-description.md`](doc/youtube-description.md)
-- [ ] Recording uploaded to YouTube (unlisted) and linked above
+- [x] Recording uploaded to YouTube (unlisted): <https://youtu.be/fFSWn7Z_8VE>
 - [x] Salih's fork: <https://github.com/vistula-team-project-79732/from-sql-to-rag> (sync again after the final commit)
 - [ ] Each student submits the three links in Platon
